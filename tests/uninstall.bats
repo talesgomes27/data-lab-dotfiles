@@ -35,14 +35,21 @@ state_digest() { (cd "$HOME" && find . -print0 | sort -z | xargs -0 -I{} sh -c '
     [[ "$output" == *'manual:'* ]]
 }
 
-@test 'R-060 uninstall recusa uv, chezmoi, nu, componente ausente e --profile' {
-    for component in uv chezmoi nu desconhecido; do
-        run "$FOUNDRY_ROOT/bin/devshell" uninstall --component "$component"
-        [ "$status" -eq 2 ]
-    done
+@test 'R-060 uninstall recusa componente desconhecido, ausente e --profile' {
+    run "$FOUNDRY_ROOT/bin/devshell" uninstall --component desconhecido
+    [ "$status" -eq 2 ]
     run "$FOUNDRY_ROOT/bin/devshell" uninstall
     [ "$status" -eq 2 ]
     run "$FOUNDRY_ROOT/bin/devshell" uninstall --component python --profile personal
     [ "$status" -eq 2 ]
+    [ -z "$(find "$HOME" -mindepth 1 -print -quit)" ]
+}
+
+@test 'R-111 uninstall de uv, chezmoi, nu e starship sem instalação não remove nada' {
+    for component in uv chezmoi nu starship; do
+        run "$FOUNDRY_ROOT/bin/devshell" uninstall --component "$component"
+        [ "$status" -eq 0 ]
+        [[ "$output" == *'nada instalado pela CLI'* ]]
+    done
     [ -z "$(find "$HOME" -mindepth 1 -print -quit)" ]
 }

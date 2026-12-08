@@ -108,15 +108,18 @@ recuperá-lo, use o rollback dessa transação ou copie o backup antes de podar.
 
 `uninstall --component X` só remove o que a CLI prova que instalou. A prova
 depende do componente: bytes do lançador e do recibo dele; SHA-256 do
-`pyinit` no manifesto ou no recibo; arquivos de plugins e da fonte no recibo
+`pyinit` no manifesto ou no recibo; executáveis de `uv`, `chezmoi`, `nu` e
+`starship` no recibo ou no pacote em cache (só os nomes do manifesto, sem varrer
+`~/.local/bin`); arquivos de plugins e da fonte no recibo
 do install ou no pacote em cache conferido pelo manifesto; e, nas venvs,
 cada arquivo no RECORD de uma distribuição do lock. Um arquivo seu dentro da
 venv a deixa inteira para você.
 
 A remoção usa o descritor do diretório pai e não segue symlinks. A venv é
 renomeada, conferida de novo e só então apagada. Diretórios só saem se
-ficarem vazios dentro das pastas do componente. O comando nunca toca no
-`uv`, no `chezmoi`, no `nu`, no CPython do uv, em pacotes do sistema nem em
+ficarem vazios dentro das pastas do componente. Um `uv`, `chezmoi`, `nu` ou
+`starship` sem recibo e sem pacote em cache fica como manual: pode ter vindo de
+outra fonte. O comando nunca toca no CPython do uv, em pacotes do sistema nem em
 ambientes de projeto. O original de um lançador instalado com
 `--replace-existing` aparece no plano com o comando de restauração, mas não
 volta sozinho.

@@ -550,7 +550,7 @@ completa fica para depois (N-016).
   perfis lembrados (`python` corresponde a `python-tools`), o plano avisa que
   o próximo `setup` o reinstalaria. A lista de ferramentas vem do manifesto
   inteiro, sem depender dos perfis, e o comando não passa pela checagem do
-  R-046. `uv`, `chezmoi` e `nu` são recusados com saída 2 (N-014). A checagem
+  R-046. `uv`, `chezmoi`, `nu` e `starship` seguem o R-111. A checagem
   do R-047 vale também aqui. Restos de uma desinstalação interrompida em
   `DATA/devshell/uninstalling/` aparecem no plano e entram no hash; restos
   inesperados ali são `manual`.
@@ -1084,6 +1084,26 @@ projeto, como o uv, e não pelo pacote da distribuição.
 - Estado: verificado
 - Evidência: tests/install.bats (starship vem da release oficial fixada); tests/setup.bats (setup personal instala o starship do projeto, sem pacote da distribuição)
 
+### R-111 Desinstalar uv, chezmoi, nu e starship com prova de dono
+- Contexto: pedido do usuário em 2026-12-08. Com o recibo do install (R-090)
+  e o pacote em cache, a CLI prova o que é dela; a recusa do N-014 vinha da
+  falta dessa prova.
+- Enunciado: `uninstall --component uv|chezmoi|nu|starship` planeja só os
+  executáveis que o manifesto nomeia para o componente, mais os do recibo, em
+  `~/.local/bin`; a pasta nunca é varrida. Remove o arquivo cujo SHA-256 é
+  igual ao recibo ou ao pacote em cache conferido pelo manifesto; editado, ou
+  sem recibo e sem cache, fica `manual`. O plano nunca baixa. Depois de
+  aprovar, remove também o recibo. Para o `uv`, avisa que ele está no perfil
+  `minimal` (o próximo `setup` o reinstala) e que ferramentas Python, `pyinit`
+  e `project` dependem dele; venvs e CPython ficam (N-015). A saída (`leave`)
+  continua sem desinstalá-los (N-019).
+- Critério: com recibo ou cache, o plano lista `remove` só para esses nomes e
+  nunca para outro arquivo de `~/.local/bin`; sem prova, `manual`; sem nada
+  instalado, plano vazio e HOME intacta; o apply remove o binário e o recibo.
+- Prioridade: média
+- Estado: verificado
+- Evidência: tests/test_boundaries.py (test_r111_*); tests/uninstall.bats (R-111)
+
 ## Fora do escopo
 
 ### N-001 Poda de `launcher-backups`, `permission-repairs`, `manual-backups` e `user-config-backups`
@@ -1101,7 +1121,7 @@ projeto, como o uv, e não pelo pacote da distribuição.
 ### N-012 No Bloco E, remoção de diretórios vazios, do launcher, das ferramentas, dos plugins ou da fonte (o Bloco F trata dos componentes, com a regra de diretórios da D-034)
 ### N-013 Remoção de arquivo fora do universo ou editado, mesmo com `--replace-existing`
 
-### N-014 Desinstalar `uv`, `chezmoi` ou `nu`: a CLI depende deles, e eles podem ter vindo de outra fonte
+### N-014 Desinstalar `uv`, `chezmoi` ou `nu` sem prova de dono (substituído pelo R-111 em 2026-12-08)
 ### N-015 Remover o CPython do uv, pacotes do sistema ou ambientes de projeto
 ### N-016 Saída completa (desinstalar tudo e voltar os dotfiles ao estado anterior ao Data Lab): item próprio no ROADMAP
 ### N-017 Backup do que é desinstalado; desfazer é reinstalar

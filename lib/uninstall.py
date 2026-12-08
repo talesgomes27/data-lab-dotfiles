@@ -18,10 +18,10 @@ import launcher
 import python_tools
 import state as fs
 
-COMPONENTS = ('python', 'devshell', 'pyinit', 'plugins', 'firacode')
-EXCLUDED = ('uv', 'chezmoi', 'nu')
+COMPONENTS = ('python', 'devshell', 'pyinit', 'plugins', 'firacode', *artifacts.USER_BINARIES)
 # Nome do componente de install para o nome do componente nos perfis.
-PROFILE_COMPONENT = {'python': 'python-tools', 'pyinit': 'pyinit', 'plugins': 'plugins', 'firacode': 'firacode'}
+PROFILE_COMPONENT = {'python': 'python-tools', 'pyinit': 'pyinit', 'plugins': 'plugins', 'firacode': 'firacode'} \
+    | {tool: tool for tool in artifacts.USER_BINARIES}
 LEFTOVER = re.compile(r'[0-9a-f]{32}')
 FIXED_VENV_FILES = {'pyvenv.cfg', 'CACHEDIR.TAG', '.gitignore'}
 VENV_LINK = re.compile(r'bin/python[0-9.]*|lib64')
@@ -53,8 +53,9 @@ def selected(component):
 
 
 def destination(component):
-    return {'plugins': artifacts.DATA / 'devshell/plugins', 'firacode': artifacts.DATA / 'fonts/FiraCodeNerdFont',
-            'pyinit': artifacts.BIN}[component]
+    if component in ('pyinit', *artifacts.USER_BINARIES):
+        return artifacts.BIN
+    return {'plugins': artifacts.DATA / 'devshell/plugins', 'firacode': artifacts.DATA / 'fonts/FiraCodeNerdFont'}[component]
 
 
 def item(path, kind, action, reason, **extra):
@@ -135,6 +136,22 @@ def plan_artifact_files(component):
     rows = [row for path, sha in sorted(expected.items()) if (row := file_item(path, {sha}, proof))]
     roots = [root / artifact['name'] for artifact in selected('plugins')] if component == 'plugins' else [root]
     return rows + unproven(roots, set(expected))
+
+
+def plan_user_binary(component):
+    """R-111: só os executáveis do recibo ou do pacote em cache; ~/.local/bin nunca é varrida."""
+    root = destination(component)
+    receipt = read_receipt(component, root) or {}
+    cached = cached_members(component, root)[0]
+    names = {name for artifact in selected(component) for name in artifact.get('binaries', [artifact['binary']])}
+    rows = []
+    for path in sorted({str(root / name) for name in names} | set(receipt)):
+        expected = {sha for sha in (receipt.get(path), cached.get(path)) if sha}
+        if not expected and os.path.lexists(path):
+            rows.append(item(path, 'file', 'manual', 'sem recibo do install nem pacote em cache; pode ter vindo de outra fonte'))
+        elif row := file_item(path, expected, 'igual ao recibo do install ou ao pacote em cache, conferido pelo manifesto'):
+            rows.append(row)
+    return rows
 
 
 def plan_devshell():
@@ -282,6 +299,9 @@ def warnings(component):
     if component == 'python' and found_paths:
         notes.append(f"caminhos personalizados ({', '.join(found_paths)}): se mudaram desde o install, "
                      'as venvs e os links antigos não aparecem neste plano')
+    if component == 'uv':
+        notes.append('as ferramentas Python, o pyinit e o comando project usam o uv; '
+                     'as venvs e o CPython ficam, mas instalar ou atualizar exige o uv de volta')
     return notes + profile_warnings(component)
 
 
@@ -292,11 +312,13 @@ def profile_warnings(component):
     except (ValueError, OSError):
         recorded = ''
     found = []
-    for profile in filter(None, recorded.split(',')):
+    for profile in dict.fromkeys(['minimal', *filter(None, recorded.split(','))]):
         source = fs.ROOT / 'profiles' / f'{profile}.profile'
         if wanted and re.fullmatch(r'[a-z]+', profile) and source.is_file() \
                 and wanted in source.read_text().split():
             found.append(profile)
+    if 'minimal' in found:
+        return [f'{wanted} está no perfil minimal, que todo setup inclui: o próximo setup o reinstala']
     if found:
         return [f"{wanted} está nos perfis lembrados ({', '.join(found)}): o próximo setup o reinstala; "
                 'troque de perfil antes, se quiser mantê-lo fora']
@@ -304,14 +326,14 @@ def profile_warnings(component):
 
 
 def plan(component):
-    if component in EXCLUDED:
-        raise ValueError(f'{component} não é desinstalado pela CLI: ela depende dele e ele pode ter vindo de outra fonte (N-014)')
     if component not in COMPONENTS:
         raise ValueError('componente de desinstalação desconhecido; use ' + ', '.join(COMPONENTS))
     if component == 'python':
         rows = plan_python()
     elif component == 'devshell':
         rows = plan_devshell()
+    elif component in artifacts.USER_BINARIES:
+        rows = plan_user_binary(component)
     else:
         rows = plan_artifact_files(component)
     result = {'operation': f'uninstall-{component}', 'component': component, 'items': rows,
@@ -404,7 +426,7 @@ def apply(planned):
             removed.append(row['path'])
         prune_directories(component)
         receipt = receipts() / f'{component}.json'
-        if component in ('plugins', 'firacode', 'pyinit') and os.path.lexists(receipt):
+        if component in ('plugins', 'firacode', 'pyinit', *artifacts.USER_BINARIES) and os.path.lexists(receipt):
             fs.safe_path(receipt)
             proven = read_receipt(component, destination(component)) or {}
             kept = {path: sha for path, sha in proven.items() if os.path.lexists(path)}
