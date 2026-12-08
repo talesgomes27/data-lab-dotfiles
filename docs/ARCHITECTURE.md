@@ -2,7 +2,7 @@
 
 [Início](../README.md) · [Contribuição](../CONTRIBUTING.md) · [Decisões](ADR/README.md)
 
-`bootstrap.sh` é POSIX sh e delega à CLI Bash. `bin/devshell` valida argumentos;
+`bin/devshell` é o único ponto de entrada e valida argumentos;
 `lib/platform.sh` lê `/etc/os-release` sem `source`/eval, identifica arquitetura
 normalizada e libc; `lib/profiles.sh` combina listas sem executar seu conteúdo.
 `manifests/packages.tsv` traduz componentes para nomes por distribuição.
@@ -14,8 +14,7 @@ uv ficam em Bash. Não há dependência pip para executar a CLI.
 
 ```mermaid
 flowchart LR
-  U[Usuário] --> B[bootstrap sh]
-  B --> C[devshell Bash]
+  U[Usuário] --> C[devshell Bash]
   C --> P[plataforma + perfis + manifestos]
   P --> Q[plan / diff / status / doctor]
   Q --> A[aprovação por SHA-256]

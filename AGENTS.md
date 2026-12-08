@@ -1,6 +1,6 @@
 # Data Lab Dotfiles
 
-CLI Bash e bootstrap POSIX sh; Chezmoi renderiza fontes estáticas de `dotfiles/`.
+CLI Bash (`bin/devshell`); Chezmoi renderiza fontes estáticas de `dotfiles/`.
 Python >=3.11 padrão cuida de JSON, arquivos atômicos e backups. Consulte
 `docs/ARCHITECTURE.md`, `CONTRIBUTING.md` e os ADRs antes de mudar contratos.
 

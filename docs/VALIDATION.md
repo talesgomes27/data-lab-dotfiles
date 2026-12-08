@@ -33,6 +33,22 @@ evidência não afirma que estejam instaladas nos estudos de cada usuário.
 O teste de JupyterLab por CLI não demonstra um fluxo completo de notebook no
 navegador. A integridade conferida pelo doctor tem os limites de SECURITY.md.
 
+## Instalação em um comando e remoção do bootstrap.sh — 2026-12-08
+
+Itens E1 a E3 do [parecer de auditoria](audit-report.md). Mudança só de
+documentação e de ponto de entrada: README, INSTALLATION e TROUBLESHOOTING
+pedem `--profile` só no primeiro `setup`, a instalação rápida é um só
+`setup`, e `bootstrap.sh` foi removido (também de `check.sh`, AGENTS.md e
+ARCHITECTURE). Nenhum código de `bin/` ou `lib/` mudou.
+
+`bash scripts/check.sh` em HOME/XDG_CACHE temporários, Ubuntu 26.04 x86_64:
+ShellCheck, shfmt, Ruff 0.17.3, sintaxe Zsh/Python e 239 Bats passaram, sem
+skips. Os 205 unittest passaram numa HOME com modo 700. Numa primeira tentativa
+com HOME em 775, dez testes de uninstall pararam em "permissões inseguras",
+que é a guarda esperada para HOME com escrita de grupo; não é regressão.
+`bin/devshell --help` retornou zero. Matriz de containers, smoke online e CI
+não executados.
+
 ## Pin de pyinit em aef9333 — 2026-11-13
 
 O submódulo e o artefato `pyinit` passaram de `1d9e141` para

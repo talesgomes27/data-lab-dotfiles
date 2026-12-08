@@ -51,26 +51,25 @@ plataforma. Esta é uma versão experimental.
 ## Instalação rápida
 
 Clone o repositório público e entre na raiz. Você também pode baixar o ZIP
-pelo botão **Code**, extrair e abrir a pasta que contém `bootstrap.sh`.
+pelo botão **Code**, extrair e abrir a pasta que contém `bin/devshell`.
 Para terminal e ciência de dados:
 
 ```bash
 git clone --recurse-submodules https://github.com/talesgomes27/data-lab-dotfiles.git
 cd data-lab-dotfiles
-./bin/devshell setup --profile personal,science --dry-run
 ./bin/devshell setup --profile personal,science
-./bin/devshell doctor --profile personal,science
 ```
 
-O primeiro comando inspeciona. O segundo apresenta permissões, pacotes,
-componentes de usuário e alterações nos arquivos, com confirmações separadas.
-Conflitos exigem revisão do diff e a palavra `substituir`. O setup termina com
-`doctor`; retorno zero indica que as verificações do perfil passaram.
+O setup começa por um resumo do que vai fazer, sem alterar nada, e depois pede
+uma confirmação por etapa: permissões, pacotes, componentes de usuário e
+alterações nos arquivos. Conflitos exigem revisão do diff e a palavra
+`substituir`. O setup termina com `doctor`; retorno zero indica que as
+verificações do perfil passaram. Para só inspecionar, acrescente `--dry-run`.
 
-Para incluir btop, ncdu, tldr e Lazygit, use `personal,science,extras` **nos três
-comandos**. A disponibilidade dos pacotes varia por versão da distribuição.
-Depois do primeiro `setup`, os perfis ficam lembrados: os comandos sem
-`--profile` usam a última seleção aplicada.
+Para incluir btop, ncdu, tldr e Lazygit, use `personal,science,extras`.
+A disponibilidade dos pacotes varia por versão da distribuição.
+Informe `--profile` só no primeiro `setup`: os perfis ficam lembrados, e os
+comandos sem `--profile` usam a última seleção aplicada.
 
 ### Atualizar
 

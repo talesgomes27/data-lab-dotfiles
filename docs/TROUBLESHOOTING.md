@@ -4,17 +4,18 @@
 
 ## Começar pela seleção aplicada
 
-Na raiz do projeto, use a mesma combinação usada no setup:
+Na raiz do projeto, sem `--profile` os comandos usam os perfis lembrados do
+último `apply`; a linha `Perfis:` da saída mostra quais e de onde vieram:
 
 ```bash
-./bin/devshell doctor --profile personal,science
-./bin/devshell status --profile personal,science
-./bin/devshell diff --profile personal,science
+./bin/devshell doctor
+./bin/devshell status
+./bin/devshell diff
 ```
 
-Se você aplicou `extras`, inclua-o nos três comandos. O plano compara a
-configuração com os perfis informados; mudar a seleção pode propor mudanças
-no arquivo de componentes. `--json` oferece o diagnóstico estruturado.
+Com `--profile`, o plano compara a configuração com os perfis informados;
+mudar a seleção pode propor mudanças no arquivo de componentes e retirar
+arquivos que ficaram de fora. `--json` oferece o diagnóstico estruturado.
 
 | Retorno | Significado |
 |---|---|
