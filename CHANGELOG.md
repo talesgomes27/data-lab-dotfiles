@@ -10,6 +10,12 @@
   Para usar a versão nova, reinstale o componente:
   `./bin/devshell install --component pyinit`, revise o plano e aprove o hash.
 
+- Instalação mais curta: o README e a instalação detalhada pedem um só
+  `setup --profile ...` (o resumo inicial já inspeciona e o `doctor` roda no
+  fim) e dizem que os perfis só precisam ser informados no primeiro `setup`.
+- **Removido `bootstrap.sh`**: só repassava para `bin/devshell` e nenhum guia
+  o usava. Use `./bin/devshell` (sem argumentos continua sendo `plan`).
+
 - CI: `actions/checkout` fixado na v7.0.1 (Node.js 24), por SHA revisado na
   fonte oficial; some o aviso de Node.js 20 descontinuado.
 

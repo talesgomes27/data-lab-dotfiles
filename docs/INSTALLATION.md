@@ -100,7 +100,7 @@ Veja o [alcance das verificações](VALIDATION.md) e os [erros comuns](TROUBLESH
 ## Obter o projeto e escolher perfis
 
 Na página do repositório no GitHub, abra **Code** e copie a URL de clone, ou
-baixe o ZIP e extraia. Abra um terminal na pasta que contém `bootstrap.sh`.
+baixe o ZIP e extraia. Abra um terminal na pasta que contém `bin/devshell`.
 Não execute comandos de uma cópia cujo conteúdo você não revisou.
 
 Use `git clone --recurse-submodules` para incluir a fonte do template Python.
@@ -109,8 +109,9 @@ fixada. O ZIP do GitHub não inclui o conteúdo dos submódulos; instalar `pyini
 continua possível pelo manifesto, mas os testes exigem a fonte do template.
 
 A [tabela de perfis](../README.md#perfis) descreve as combinações. Os exemplos
-abaixo usam `personal,science`. Se escolher `personal,science,extras`, use essa
-mesma seleção em setup, plan, diff, status, doctor e update.
+abaixo usam `personal,science`. Informe os perfis só no primeiro `setup`: eles
+ficam lembrados, e setup, plan, diff, status, doctor e update sem `--profile`
+usam a última seleção aplicada.
 
 ## Instalação guiada
 
@@ -251,7 +252,6 @@ O mesmo fluxo atende `uv`, `nu`, `plugins`, `firacode`, `pyinit` e `python`. Par
 use também `--profile science` se quiser as ferramentas CLI declaradas. Se
 `~/.local/bin` ainda não estiver no PATH, confira sua segurança e use
 `PATH="$HOME/.local/bin:$PATH" ./bin/devshell ...` nessa sessão.
-`sh bootstrap.sh` sem argumentos apenas planeja; com argumentos delega à CLI.
 
 ## Disponibilizar devshell no PATH
 
