@@ -1065,6 +1065,25 @@ pelo usuário em 2026-12-08.
 - Estado: verificado
 - Evidência: tests/setup.bats (R-100, três cenários)
 
+**Starship como componente de usuário**
+
+Contexto: pedido do usuário em 2026-12-08: o Starship deve ser instalado pelo
+projeto, como o uv, e não pelo pacote da distribuição.
+
+### R-110 Starship da release oficial fixada
+- Enunciado: `install --component starship` instala o binário da release
+  oficial fixada em `manifests/artifacts.json`, por versão e SHA-256, em
+  `~/.local/bin`, com recibo. O `setup` o trata como uv, chezmoi e nu: oferece
+  quando falta no PATH ou quando o recibo mostra versão anterior, e nunca o pede
+  ao gerenciador de pacotes.
+- Critério: o plano para x86_64 e aarch64 aponta para o tarball musl da
+  v1.27.0; com `personal` e sem starship no PATH, o dry-run lista `starship`
+  em componentes de usuário e nenhum comando nativo, e o setup aprovado
+  instala o binário e grava o recibo.
+- Prioridade: média
+- Estado: verificado
+- Evidência: tests/install.bats (starship vem da release oficial fixada); tests/setup.bats (setup personal instala o starship do projeto, sem pacote da distribuição)
+
 ## Fora do escopo
 
 ### N-001 Poda de `launcher-backups`, `permission-repairs`, `manual-backups` e `user-config-backups`
@@ -1484,6 +1503,14 @@ Ver a [ADR 005](ADR/005-sem-chezmoi.md). A renderização numa HOME temporária
 conferia bytes que, com fontes só estáticas, eram por construção os mesmos de
 `desired_files`. O Chezmoi continua instalável, fora dos perfis. Decidido pelo
 usuário em 2026-12-08 (item S1).
+
+### D-045 Starship musl estático, v1.27.0
+A release só publica binário glibc para x86_64; o musl estático existe para
+x86_64 e aarch64 e roda em glibc e musl, então o manifesto usa só ele
+(`libc: any`), como o CI já fazia. A v1.28.0 tinha dois dias em 2026-12-08,
+abaixo da idade mínima de 7 dias do `review-manifests.py`; fica a v1.27.0. Os
+SHA-256 foram calculados do download e conferidos com os `.sha256` publicados
+(D-041). O `review-manifests.py` passa a incluir o starship.
 
 ## Restrições
 

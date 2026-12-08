@@ -82,8 +82,8 @@ BIN
 #!/usr/bin/env bash
 printf 'apt-get %s\n' "$*" >> "$SETUP_LOG"
 if [[ ${SETUP_NATIVE_FAIL:-0} == 1 ]]; then exit 17; fi
-printf '#!/usr/bin/env bash\nexit 0\n' > "$SETUP_BIN/starship"
-chmod +x "$SETUP_BIN/starship"
+printf '#!/usr/bin/env bash\nexit 0\n' > "$SETUP_BIN/fzf"
+chmod +x "$SETUP_BIN/fzf"
 BIN
     # chmod é chamado apenas pelo mock de pacote dentro de /tmp.
     ln -s "$(command -v chmod)" "$SETUP_BIN/chmod"
@@ -142,10 +142,10 @@ BIN
 
 @test 'setup exibe e exige confirmação separada antes de sudo' {
     prepare_setup
-    /usr/bin/rm "$SETUP_BIN/starship"
+    /usr/bin/rm "$SETUP_BIN/fzf"
     run bash -c 'python3 "$FOUNDRY_ROOT/tests/answer.py" "privilégios administrativos=n" -- "$SETUP_REPO/bin/devshell" setup --profile personal'
     [ "$status" -eq 1 ]
-    [[ "$output" == *'apt-get install -- starship'* ]]
+    [[ "$output" == *'apt-get install -- fzf'* ]]
     [ ! -e "$SETUP_LOG" ]
     [ ! -e "$HOME/.zshenv" ]
 }
@@ -164,7 +164,7 @@ BIN
 
 @test 'setup offline não chama gerenciador de pacotes com respostas positivas' {
     prepare_setup
-    /usr/bin/rm "$SETUP_BIN/starship"
+    /usr/bin/rm "$SETUP_BIN/fzf"
     # As respostas positivas só seriam lidas se, por regressão, o setup pedisse o sudo offline.
     run bash -c 'python3 "$FOUNDRY_ROOT/tests/answer.py" --allow-unused "privilégios administrativos=s" "Aplicar os dotfiles=s" -- "$SETUP_REPO/bin/devshell" setup --profile personal --offline'
     [ "$status" -eq 3 ]
@@ -175,7 +175,7 @@ BIN
 
 @test 'setup interrompe após falha administrativa e não aplica dotfiles' {
     prepare_setup
-    /usr/bin/rm "$SETUP_BIN/starship"
+    /usr/bin/rm "$SETUP_BIN/fzf"
     export SETUP_NATIVE_FAIL=1
     run bash -c 'python3 "$FOUNDRY_ROOT/tests/answer.py" "privilégios administrativos=s" -- "$SETUP_REPO/bin/devshell" setup --profile personal'
     [ "$status" -eq 17 ]
@@ -429,19 +429,36 @@ install_approved() {
     /usr/bin/grep -q '/outro/checkout' "$HOME/.local/bin/devshell"
 }
 
+@test 'setup personal instala o starship do projeto, sem pacote da distribuição' {
+    prepare_setup
+    seed_artifact starship
+    seed_artifact plugins
+    seed_artifact firacode
+    /usr/bin/rm "$SETUP_BIN/starship"
+    run "$SETUP_REPO/bin/devshell" setup --profile personal --offline --dry-run --json
+    [ "$status" -eq 0 ]
+    printf '%s' "$output" | python3 -c 'import json,sys;p=json.load(sys.stdin);assert "starship" in p["user_components"];assert not p["native_command"],p["native_command"]'
+    run bash -c 'python3 "$FOUNDRY_ROOT/tests/answer.py" "componente starship conforme=s" "componente plugins conforme=s" "componente firacode conforme=s" "Aplicar os dotfiles=s" -- "$SETUP_REPO/bin/devshell" setup --profile personal --offline'
+    [ "$status" -eq 0 ]
+    [ -x "$HOME/.local/bin/starship" ]
+    [ -f "$XDG_STATE_HOME/devshell/install-receipts/starship.json" ]
+    [ -f "$XDG_CONFIG_HOME/starship.toml" ]
+    [ -z "$(/usr/bin/grep apt-get "$SETUP_LOG" 2>/dev/null)" ]
+}
+
 @test 'setup personal instala pacote aprovado e verifica plugins sem rede' {
     prepare_setup
     seed_artifact plugins
     seed_artifact firacode
-    /usr/bin/rm "$SETUP_BIN/starship"
+    /usr/bin/rm "$SETUP_BIN/fzf"
     run bash -c 'python3 "$FOUNDRY_ROOT/tests/answer.py" "privilégios administrativos=s" "componente plugins conforme=s" "componente firacode conforme=s" "Aplicar os dotfiles=s" -- "$SETUP_REPO/bin/devshell" setup --profile personal'
     [ "$status" -eq 0 ]
-    [ -x "$SETUP_BIN/starship" ]
+    [ -x "$SETUP_BIN/fzf" ]
     [ -f "$XDG_DATA_HOME/devshell/plugins/autosuggestions/zsh-autosuggestions.zsh" ]
     [ -f "$XDG_CONFIG_HOME/nushell/config.nu" ]
     [ "$(/usr/bin/stat -c %a "$XDG_DATA_HOME/fonts/FiraCodeNerdFont/FiraCodeNerdFontMono-Regular.ttf")" = 644 ]
     /usr/bin/grep -q '^fc-cache -f ' "$SETUP_LOG"
-    /usr/bin/grep -q '^sudo -- apt-get install -- starship$' "$SETUP_LOG"
+    /usr/bin/grep -q '^sudo -- apt-get install -- fzf$' "$SETUP_LOG"
 }
 
 @test 'fonte repete cache após falha sem regravar arquivos e recusa conflito' {
@@ -906,7 +923,7 @@ pending_of() {
 
 @test 'setup sem sudo diagnostica pacotes ausentes sem pedir outros ajustes' {
     prepare_setup
-    /usr/bin/rm "$SETUP_BIN/sudo" "$SETUP_BIN/starship"
+    /usr/bin/rm "$SETUP_BIN/sudo" "$SETUP_BIN/fzf"
     run bash -c 'python3 "$FOUNDRY_ROOT/tests/answer.py" -- "$SETUP_REPO/bin/devshell" setup --profile personal'
     [ "$status" -eq 3 ]
     [[ "$output" == *'sudo ausente'* ]]
@@ -960,11 +977,11 @@ PY
 
 @test 'setup não tenta uma instalação parcial quando há pacote sem mapeamento' {
     prepare_setup
-    /usr/bin/rm "$SETUP_BIN/starship" "$SETUP_BIN/zsh"
+    /usr/bin/rm "$SETUP_BIN/lazygit" "$SETUP_BIN/zsh"
     printf 'ID=fedora\n' >"$BATS_TEST_TMPDIR/fedora"
-    DEVSHELL_OS_RELEASE="$BATS_TEST_TMPDIR/fedora" run bash -c 'python3 "$FOUNDRY_ROOT/tests/answer.py" -- "$SETUP_REPO/bin/devshell" setup --profile personal'
+    DEVSHELL_OS_RELEASE="$BATS_TEST_TMPDIR/fedora" run bash -c 'python3 "$FOUNDRY_ROOT/tests/answer.py" -- "$SETUP_REPO/bin/devshell" setup --profile personal,extras'
     [ "$status" -eq 3 ]
-    [[ "$output" == *'sem pacote/adaptador definido: starship'* ]]
+    [[ "$output" == *'sem pacote/adaptador definido: lazygit'* ]]
     [ ! -e "$SETUP_LOG" ]
 }
 
@@ -988,7 +1005,7 @@ PY
 
 @test 'setup sem adaptador não tenta pacote ou download com confirmação positiva' {
     prepare_setup
-    /usr/bin/rm "$SETUP_BIN/starship"
+    /usr/bin/rm "$SETUP_BIN/fzf"
     printf 'ID=unknown\n' >"$BATS_TEST_TMPDIR/unknown"
     DEVSHELL_OS_RELEASE="$BATS_TEST_TMPDIR/unknown" run bash -c 'python3 "$FOUNDRY_ROOT/tests/answer.py" -- "$SETUP_REPO/bin/devshell" setup --profile personal'
     [ "$status" -eq 3 ]

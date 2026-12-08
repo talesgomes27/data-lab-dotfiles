@@ -66,3 +66,15 @@ prepare_uv() {
     [ "$status" -eq 7 ]
     [ "$(wc -l <"$FOUNDRY_UV_LOG")" -eq 1 ]
 }
+@test 'starship vem da release oficial fixada, musl estático em x86_64 e aarch64' {
+    for arch in x86_64 aarch64; do
+        run env DEVSHELL_ARCH="$arch" "$FOUNDRY_ROOT/bin/devshell" install --component starship --json
+        [ "$status" -eq 0 ]
+        printf '%s' "$output" | ARCH="$arch" python3 -c 'import json,os,sys
+p=json.load(sys.stdin);a=p["artifacts"]
+assert len(a)==1 and a[0]["version"]=="1.27.0" and a[0]["binary"]=="starship",a
+assert a[0]["url"]=="https://github.com/starship/starship/releases/download/v1.27.0/starship-%s-unknown-linux-musl.tar.gz"%os.environ["ARCH"],a
+assert p["destination"].endswith("/.local/bin")'
+    done
+    [ -z "$(find "$HOME" -mindepth 1 -print -quit)" ]
+}

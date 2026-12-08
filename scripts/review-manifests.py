@@ -26,7 +26,7 @@ import urllib.request
 sys.dont_write_bytecode = True
 ROOT = Path(__file__).resolve().parents[1]
 GROUPS = ('github', 'plugins', 'python-tools', 'cpython')
-GITHUB_COMPONENTS = ('uv', 'chezmoi', 'nu', 'firacode')
+GITHUB_COMPONENTS = ('uv', 'chezmoi', 'nu', 'starship', 'firacode')
 ALLOWED_HOSTS = {'github.com', 'api.github.com', 'objects.githubusercontent.com',
                  'release-assets.githubusercontent.com', 'codeload.github.com', 'pypi.org'}
 LIMIT = 256 * 1024**2

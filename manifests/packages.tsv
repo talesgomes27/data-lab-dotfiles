@@ -14,7 +14,7 @@ fontconfig fc-cache fontconfig fontconfig fontconfig fontconfig
 direnv direnv direnv direnv direnv direnv
 fzf fzf fzf fzf fzf fzf
 zoxide zoxide zoxide zoxide zoxide zoxide
-starship starship starship - starship starship
+starship starship - - - -
 nu nu - - nushell nushell
 delta delta git-delta git-delta git-delta git-delta
 shellcheck shellcheck shellcheck ShellCheck shellcheck ShellCheck

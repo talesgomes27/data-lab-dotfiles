@@ -25,8 +25,8 @@ própria; um doctor sem problemas não comprova todo projeto científico externo
 | Iniciar a CLI | Linux, Bash >=4.4, Python >=3.11 com SSL e utilitários GNU (`uname`, `dirname`, `getconf`/`ldd`, `grep`) | Pacotes básicos da distribuição; use o Python do sistema para a CLI. |
 | Obter o código e baixar artefatos | Git e certificados CA; conexão HTTPS para arquivos fora do cache | Git é necessário ao clone. Instale `ca-certificates`; curl, tar e gzip são usados nos scripts de CI e downloads manuais. |
 | Aplicar dotfiles | Diretórios HOME/XDG graváveis pelo usuário e seguros | Os hashes e backups continuam obrigatórios. |
-| Terminal personal | Zsh >=5.9, Starship, fzf, zoxide, direnv, ripgrep, fd, bat, eza, Delta e Fontconfig | Pacotes mapeados da distribuição; confira a disponibilidade da sua release. fzf >=0.48 é necessário aos atalhos integrados por `--zsh`. |
-| Complementos personal | Nushell >=0.116.1, dois plugins Zsh e FiraCode Nerd Font | O setup pode instalar os componentes de usuário. Escolha a fonte Mono no emulador; os ícones dependem dessa seleção. |
+| Terminal personal | Zsh >=5.9, fzf, zoxide, direnv, ripgrep, fd, bat, eza, Delta e Fontconfig | Pacotes mapeados da distribuição; confira a disponibilidade da sua release. fzf >=0.48 é necessário aos atalhos integrados por `--zsh`. |
+| Complementos personal | Nushell >=0.116.1, Starship, dois plugins Zsh e FiraCode Nerd Font | O setup pode instalar os componentes de usuário. Escolha a fonte Mono no emulador; os ícones dependem dessa seleção. |
 | Ferramentas Python science | uv >=0.13.5, CPython e CLI declaradas no manifesto (Ruff, pre-commit, IPython) | Cada CLI ganha uma venv própria com lock e hash obrigatório; instalações anteriores pelo `uv tool` exigem a migração de [SECURITY](SECURITY.md#escopo-e-downloads). Não instale pacotes com pip no Python do sistema. |
 | Gerador de projetos science | `pyinit` (python-template-linux) | Script fixado por commit e SHA-256, instalado em `~/.local/bin` após confirmação; `direnv allow` permanece manual. |
 | Scripts e testes science | ShellCheck, shfmt e Bats | Pacotes da distribuição. Para executar a suíte, também são necessários Zsh e Nushell. |
@@ -34,7 +34,13 @@ própria; um doctor sem problemas não comprova todo projeto científico externo
 | SQL local | DuckDB CLI | Opcional e externo ao instalador. Confira a origem, o PATH e as permissões da instalação. |
 
 No Debian/Ubuntu os executáveis `fd` e `bat` podem ser `fdfind` e `batcat`.
-A disponibilidade de Starship, eza, zoxide e Lazygit depende da release. O
+A disponibilidade de eza, zoxide e Lazygit depende da release. O Starship não
+vem mais do pacote da distribuição: o setup o instala em `~/.local/bin` a partir
+da release oficial fixada (musl estático, x86_64 e aarch64), como o uv. Um
+Starship já disponível no PATH, de qualquer origem, é mantido; para passar a
+usar o do projeto, rode `./bin/devshell install --component starship`, revise o
+plano e aprove o hash (`~/.local/bin` vem antes de `/usr/bin` no PATH dos
+dotfiles). O
 [manifesto de pacotes](../manifests/packages.tsv) é a referência do setup; uma
 célula `-` exige preparação manual. A presença de um nome não garante que ele
 exista nos repositórios habilitados da sua versão.
@@ -342,7 +348,7 @@ fontes em `dotfiles/` e o plano:
 `apply` não executa git pull nem atualiza ferramentas. Versões e checksums
 mudam por revisão de manifestos.
 
-### Versões novas de uv, Chezmoi, Nushell, plugins, fonte e pyinit
+### Versões novas de uv, Chezmoi, Nushell, Starship, plugins, fonte e pyinit
 
 Quando o checkout traz uma versão nova no manifesto, o `setup` oferece a troca
 como uma etapa com confirmação própria (`componente X: instalar ou

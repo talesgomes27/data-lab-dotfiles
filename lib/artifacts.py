@@ -23,6 +23,8 @@ DATA = fs.xdg('XDG_DATA_HOME', fs.HOME / '.local/share')
 CACHE = fs.xdg('XDG_CACHE_HOME', fs.HOME / '.cache') / 'devshell/artifacts'
 BIN = fs.HOME / '.local/bin'
 COMPONENT = os.environ['DEVSHELL_COMPONENT']
+# Executáveis únicos em ~/.local/bin, vindos de releases oficiais fixadas.
+USER_BINARIES = ('uv', 'chezmoi', 'nu', 'starship')
 
 
 def health_issues():
@@ -176,7 +178,7 @@ def update_from(component):
 
 
 def install_plan():
-    if COMPONENT not in ('uv', 'chezmoi', 'nu', 'plugins', 'python', 'firacode', 'pyinit'):
+    if COMPONENT not in (*USER_BINARIES, 'plugins', 'python', 'firacode', 'pyinit'):
         raise ValueError('componente de instalação desconhecido')
     plan = {'operation': 'install-' + COMPONENT}
     if COMPONENT == 'python':
@@ -225,7 +227,7 @@ def install_pending(plan):
         return bool(interpreter_issues(plan['spec'], plan['directories'])) or any(row['state'] != 'conforme' for row in plan['tools'])
     if COMPONENT in ('plugins', 'firacode', 'pyinit'):
         return any(artifact_issues(artifact) for artifact in plan['artifacts'])
-    # uv, chezmoi e nu só entram no setup quando não estão no PATH; aí há sempre algo a instalar.
+    # uv, chezmoi, nu e starship só entram no setup quando não estão no PATH; aí há sempre algo a instalar.
     return True
 
 
