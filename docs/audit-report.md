@@ -108,7 +108,8 @@ TROUBLESHOOTING e SECURITY, cada um encurtado ao caminho comum.
 
 ## O que falta
 
-- **Python 3.10 ou anterior como sistema.** A CLI exige `/usr/bin/python3`
+- **Python 3.10 ou anterior como sistema** (resolvido em 2026-12-08, R-112:
+  `DEVSHELL_PYTHON`). A CLI exige `/usr/bin/python3`
   >=3.11 (caminho fixo). Ubuntu 22.04 (3.10) e RHEL 9 (3.9) ficam de fora sem
   mensagem de alternativa. Pelo menos documentar; idealmente aceitar
   `DEVSHELL_PYTHON` apontando para um 3.11+ confiável.

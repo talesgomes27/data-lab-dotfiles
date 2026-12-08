@@ -203,7 +203,9 @@ Backups ausentes ou com hash incorreto são recusados com diagnóstico específi
 
 O reparo `project fix-permissions` exige revisão e confirmação ou hash explícito,
 limita-se a diretórios próprios sob HOME na cadeia até `.venv/bin` e remove
-somente bits de escrita de grupo/outros. O Python é `/usr/bin/python3 -I -B`,
+somente bits de escrita de grupo/outros. O Python é `/usr/bin/python3 -I -B`
+(ou `DEVSHELL_PYTHON`, aceito só se arquivo e diretórios forem de root ou do
+usuário, sem escrita de grupo/outros),
 isolando PYTHONPATH, PYTHONHOME e site de usuário. Inspeção não importa código do
 projeto, executa seu interpretador nem lê conteúdo de `.envrc`/pacotes.
 

@@ -104,6 +104,7 @@ o novo hash e aprovando conflitos com `--replace-existing` e backup.
 | Permissões inseguras | Use setup com dry-run para enumerar os alvos. O reparo exige confirmação e não é recursivo. |
 | Symlink, hardlink ou dono inesperado | Revise os caminhos e use arquivos regulares sob seu controle; não force o journal. |
 | Pacote sem mapeamento/indisponível | Confira os repositórios da sua release. Instale manualmente de fonte oficial ou retire o perfil opcional, quando apropriado. |
+| "Requer Python >=3.11" ou "anterior ao Python 3.11" | Instale o pacote `python3.11` (ou mais novo) da distribuição e exporte `DEVSHELL_PYTHON=/usr/bin/python3.11`. O caminho precisa ser absoluto, de root ou seu, sem escrita de grupo/outros; outro valor é recusado. |
 | Falta de sudo | Peça ao administrador a instalação dos pacotes apresentados e retome o setup. |
 | Ferramenta existente incompatível | Preserve a instalação anterior e revise a [atualização manual](INSTALLATION.md#atualizar-configuração-e-versões). |
 | Sem artefato para arquitetura/libc | Use instalação manual oficial; não troque por binário de outra arquitetura. |
