@@ -56,8 +56,10 @@ python3 --version
 bash --version
 ```
 
-Confirme Python >=3.11. Releases com Python mais antigo não satisfazem o
-bootstrap; não substitua `/usr/bin/python3` por um interpretador de estudo.
+Confirme Python >=3.11. Em releases com Python mais antigo (Ubuntu 22.04,
+RHEL 9), instale também o pacote `python3.11` da distribuição e exporte
+`DEVSHELL_PYTHON=/usr/bin/python3.11` antes de usar a CLI; não substitua
+`/usr/bin/python3` nem aponte para um interpretador de estudo.
 Depois use o setup para os perfis escolhidos, em vez de copiar uma lista de
 pacotes de outra distribuição. Fedora, Arch e openSUSE usam seus próprios
 gerenciadores e nomes declarados no manifesto.

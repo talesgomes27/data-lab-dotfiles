@@ -142,10 +142,26 @@ if ((rollback_prune)) || [[ -n "$keep" ]]; then
     [[ "$keep" =~ ^[1-9][0-9]*$ ]] || fail 'rollback --prune requer --keep N, com N inteiro >= 1'
 fi
 # Python da distribuição isolado: .venv ativa, .pth ou PYTHONPATH de projeto não entram na CLI.
-python_command=(/usr/bin/python3 -I -B)
+# R-112: DEVSHELL_PYTHON troca o /usr/bin/python3 por outro 3.11+, só se ninguém além de root ou do usuário puder trocá-lo.
+trusted_python() {
+    local real path owner mode
+    [[ "$1" == /* ]] || return 1
+    real=$(realpath -e -- "$1" 2>/dev/null) && [[ -f "$real" && -x "$real" ]] || return 1
+    for path in "${1%/*}" "$real" "${real%/*}"; do
+        read -r owner mode < <(stat -Lc '%u %a' -- "${path:-/}") || return 1
+        [[ "$owner" == 0 || "$owner" == "$EUID" ]] && ((!(8#$mode & 8#022))) || return 1
+    done
+}
+python_hint='instale o pacote python3.11 (ou mais novo) da distribuição e aponte DEVSHELL_PYTHON para ele, ex.: DEVSHELL_PYTHON=/usr/bin/python3.11; veja docs/TROUBLESHOOTING.md'
+if [[ -n "${DEVSHELL_PYTHON:-}" ]]; then
+    trusted_python "$DEVSHELL_PYTHON" || fail "DEVSHELL_PYTHON=$DEVSHELL_PYTHON recusado: precisa ser caminho absoluto de um executável cujo arquivo e diretórios sejam de root ou seus, sem escrita de grupo/outros." 3
+    python_command=("$DEVSHELL_PYTHON" -I -B)
+else
+    python_command=(/usr/bin/python3 -I -B)
+fi
 devshell_python() { "${python_command[@]}" "$@"; }
-command -v "${python_command[0]}" >/dev/null || fail 'Requer Python >=3.11 da distribuição para relatórios/transações.' 3
-"${python_command[@]}" -c 'import sys;sys.exit(sys.version_info<(3,11))' || fail 'Requer Python >=3.11.' 3
+[[ -x "${python_command[0]}" ]] || fail "Requer Python >=3.11 em ${python_command[0]}; $python_hint." 3
+"${python_command[@]}" -c 'import sys;sys.exit(sys.version_info<(3,11))' || fail "${python_command[0]} é anterior ao Python 3.11; $python_hint." 3
 if [[ "$command" != project ]]; then
     # shellcheck source=lib/platform.sh
     source "$ROOT/lib/platform.sh"

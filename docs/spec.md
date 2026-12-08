@@ -1104,6 +1104,23 @@ projeto, como o uv, e não pelo pacote da distribuição.
 - Estado: verificado
 - Evidência: tests/test_boundaries.py (test_r111_*); tests/uninstall.bats (R-111)
 
+### R-112 Python da CLI por `DEVSHELL_PYTHON`
+- Contexto: auditoria de 2026-12-08. Ubuntu 22.04 (3.10) e RHEL 9 (3.9) têm
+  `/usr/bin/python3` anterior a 3.11, mas oferecem `python3.11` como pacote.
+- Enunciado: sem `DEVSHELL_PYTHON`, a CLI usa `/usr/bin/python3 -I -B`. Com
+  ele, usa esse caminho, também com `-I -B`, só se for absoluto, existir como
+  executável regular e o arquivo, o diretório do caminho dado e o do destino
+  real forem de root ou do usuário, sem escrita de grupo/outros; senão sai com
+  3 antes de executá-lo. Python ausente ou anterior a 3.11 sai com 3 e indica
+  o pacote `python3.11` e `DEVSHELL_PYTHON`. Os helpers das shells continuam
+  em `/usr/bin/python3`, que funciona a partir de 3.9.
+- Critério: um `DEVSHELL_PYTHON` confiável é o que executa; relativo, ausente
+  ou gravável por outros é recusado sem execução; versão antiga recebe a
+  alternativa.
+- Prioridade: média
+- Estado: verificado
+- Evidência: tests/devshell_python.bats (R-112)
+
 ## Fora do escopo
 
 ### N-001 Poda de `launcher-backups`, `permission-repairs`, `manual-backups` e `user-config-backups`

@@ -134,7 +134,8 @@ conserva stdout reservado ao PATH e emite os motivos em stderr. Direnv mostra
 os caminhos recusados, mantendo navegação sem instalações ou reparos.
 
 Todos os comandos da CLI e os helpers das shells executam
-`/usr/bin/python3` em modo isolado (`-I`, e `-B` na CLI): uma `.venv` ativa,
+`/usr/bin/python3` em modo isolado (`-I`, e `-B` na CLI; a CLI aceita outro
+3.11+ confiável em `DEVSHELL_PYTHON`, R-112): uma `.venv` ativa,
 seus `.pth` ou o PYTHONPATH de um projeto não carregam código nas transações nem
 na abertura das shells. Cada módulo de `lib/` importado por outro acrescenta somente o diretório `lib/`
 ao `sys.path`.

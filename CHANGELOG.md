@@ -2,6 +2,12 @@
 
 ## Não publicado
 
+- **Python antigo no sistema:** em releases com `/usr/bin/python3` anterior a
+  3.11 (Ubuntu 22.04, RHEL 9), a CLI aceita `DEVSHELL_PYTHON` apontando para
+  outro Python 3.11+, como o pacote `python3.11` da distribuição. O caminho é
+  recusado se não for absoluto ou se outro usuário puder trocá-lo. O erro de
+  versão antiga agora indica essa alternativa.
+
 - **Desinstalar uv, Chezmoi, Nushell e Starship:** `uninstall --component`
   passa a aceitá-los, removendo só o executável que o recibo do install ou o
   pacote em cache provam ser da CLI. Um binário de outra fonte fica para

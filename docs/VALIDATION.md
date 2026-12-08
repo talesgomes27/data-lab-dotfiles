@@ -33,6 +33,23 @@ evidência não afirma que estejam instaladas nos estudos de cada usuário.
 O teste de JupyterLab por CLI não demonstra um fluxo completo de notebook no
 navegador. A integridade conferida pelo doctor tem os limites de SECURITY.md.
 
+## Python da CLI por DEVSHELL_PYTHON (R-112) — 2026-12-08
+
+Mudança: com `/usr/bin/python3` anterior a 3.11, a CLI aceita
+`DEVSHELL_PYTHON` (absoluto, de root ou do usuário, sem escrita de
+grupo/outros no arquivo e nos diretórios) e o erro de versão indica o pacote
+`python3.11`. Os helpers das shells seguem em `/usr/bin/python3`.
+
+Comando: `bash scripts/check.sh` com HOME e XDG temporários (modo 700) e sem
+`chezmoi` no PATH, em Ubuntu 26.04 x86_64. ShellCheck, shfmt, Ruff, sintaxe,
+253 Bats e 208 unittest passaram. `safe-path.py` executou sem erro em CPython
+3.9 e 3.10 do uv (baixados por engano na HOME real durante a checagem e
+removidos com `uv python uninstall` logo depois).
+
+Limites: nenhum Ubuntu 22.04 ou RHEL 9 real foi exercitado; a matriz de
+containers e o CI não foram executados. O gerador do `pyinit` (submódulo)
+continua exigindo `/usr/bin/python3` >=3.11.
+
 ## Desinstalar uv, Chezmoi, Nushell e Starship (R-111) — 2026-12-08
 
 Mudança: `uninstall --component uv|chezmoi|nu|starship` remove só os
