@@ -125,6 +125,11 @@ TROUBLESHOOTING e SECURITY, cada um encurtado ao caminho comum.
   TROUBLESHOOTING dizem que os perfis só são informados no primeiro `setup`; a
   instalação rápida é um comando; `bootstrap.sh` removido (também de
   `check.sh`, `AGENTS.md` e ARCHITECTURE). Registro em `docs/VALIDATION.md`.
+- **E4 resolvido:** a ajuda lista `setup doctor diff plan apply ...`; `status`
+  e `update` seguem aceitos como sinônimos e saíram dos guias.
+- **E5 / S2 resolvidos:** R-090 a R-093 e D-043 na spec. O `install` troca o que
+  o recibo prova (sem backup, decisão do usuário), uv/chezmoi/nu gravam recibo
+  e o `setup` oferece a atualização.
 
 ## Ordem sugerida
 

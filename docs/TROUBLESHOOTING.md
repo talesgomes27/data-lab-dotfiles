@@ -9,7 +9,7 @@ Na raiz do projeto, sem `--profile` os comandos usam os perfis lembrados do
 
 ```bash
 ./bin/devshell doctor
-./bin/devshell status
+./bin/devshell plan
 ./bin/devshell diff
 ```
 

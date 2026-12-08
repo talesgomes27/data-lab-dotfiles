@@ -110,7 +110,7 @@ continua possível pelo manifesto, mas os testes exigem a fonte do template.
 
 A [tabela de perfis](../README.md#perfis) descreve as combinações. Os exemplos
 abaixo usam `personal,science`. Informe os perfis só no primeiro `setup`: eles
-ficam lembrados, e setup, plan, diff, status, doctor e update sem `--profile`
+ficam lembrados, e setup, plan, diff, doctor e apply sem `--profile`
 usam a última seleção aplicada.
 
 ## Instalação guiada
@@ -132,7 +132,8 @@ A execução efetiva percorre estas etapas:
    confirmação própria; o gerenciador de pacotes pode perguntar novamente.
    Um pacote sem mapeamento bloqueia a tentativa administrativa parcial.
 3. Mantém uv >=0.9.0 (>=0.13.5 com `science`), Chezmoi >=2.62.0, Nushell >=0.116.1 e Zsh >=5.9
-   compatíveis já disponíveis. Versões antigas exigem atualização manual.
+   compatíveis já disponíveis. Versões antigas exigem atualização manual, salvo
+   as instaladas pela própria CLI com recibo, que o setup atualiza.
    Cada componente ausente de usuário tem plano e confirmação próprios.
    Plugins, fonte e Python passam por verificação idempotente.
 4. Mostra o plano e o diff dos dotfiles. Responda `s` ou `sim` para aplicar.
@@ -330,21 +331,34 @@ Para controlar cada passo, siga a operação manual. Para dotfiles, revise as
 fontes em `dotfiles/` e o plano:
 
 ```bash
-./bin/devshell update --profile personal,science
+./bin/devshell plan --profile personal,science
 ./bin/devshell diff --profile personal,science
-./bin/devshell update --profile personal,science --approve HASH_REVISADO
+./bin/devshell apply --profile personal,science --approve HASH_REVISADO
 ```
 
-`update` não executa git pull nem atualiza ferramentas. Versões e checksums
-mudam por revisão de manifestos. O instalador recusa substituir arquivos de
-artefatos com conteúdo diferente. Leia os destinos exatos do plano de install;
-preserve o executável anterior em backup privado, confira-o e mova-o para essa
-área antes de gerar um novo plano de instalação. Para uv, trate uv e uvx juntos.
-Só restaure ao destino depois de conferir que não sobrescreverá outra alteração.
+`apply` não executa git pull nem atualiza ferramentas. Versões e checksums
+mudam por revisão de manifestos.
 
-Esse procedimento foi testado para Chezmoi com executáveis artificiais; troca
-de plugins, fontes e ferramentas uv exige avaliação própria. A troca de vários
-arquivos não é atômica. Não a faça durante operações das ferramentas afetadas.
+### Versões novas de uv, Chezmoi, Nushell, plugins, fonte e pyinit
+
+Quando o checkout traz uma versão nova no manifesto, o `setup` oferece a troca
+como uma etapa com confirmação própria (`componente X: instalar ou
+atualizar`). O plano de install mostra "atualiza a versão anterior instalada
+pela CLI" e o campo `update_from`. Só são trocados os arquivos idênticos ao
+recibo que o install anterior gravou em
+`~/.local/state/devshell/install-receipts/`; um arquivo editado depois disso
+faz o install parar com saída 2, sem alterar nada. Não há backup: para voltar,
+retorne o checkout à revisão anterior e rode `install --component X` de novo.
+O pacote antigo continua no cache verificado.
+
+Instalações feitas antes desta versão não têm recibo para uv, Chezmoi e
+Nushell. Para que a próxima versão possa trocá-los, rode uma vez, na versão
+atual do checkout, `./bin/devshell install --component uv` (e o mesmo para
+`chezmoi` e `nu`), revise o plano e aprove o hash: o install confere os bytes e
+grava o recibo. Um executável que não veio da CLI, ou que difere do recibo,
+continua exigindo troca manual: mova-o para um backup privado e reinstale o
+componente. Para uv, trate uv e uvx juntos.
+
 O [rollback](SECURITY.md#backups-e-recuperação) cobre dotfiles, não instalações.
 
 ## Offline e caminhos de usuário

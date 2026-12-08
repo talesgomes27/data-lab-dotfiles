@@ -153,6 +153,8 @@ def inspect():
     permissions = permission_review()
     deps = fs.dependencies(exclude=('uv', 'chezmoi', 'nu'))
     versions, blockers, user_components = {}, fs.zsh_compiled_issues(), []
+    # R-093: versão anterior instalada pela CLI (recibo) entra no setup como atualização.
+    updates = {tool for tool in ('uv', 'chezmoi', 'nu') if tool in fs.COMPONENTS and artifacts.update_from(tool)}
     if not permissions:
         for tool, floor in fs.version_floors().items():
             if tool not in fs.COMPONENTS or not shutil.which(tool):
@@ -161,12 +163,13 @@ def inspect():
                 fs.safe_path(Path(shutil.which(tool)).resolve())
                 version = fs.command_version(tool)
                 versions[tool] = '.'.join(map(str, version))
-                if version < floor:
+                # Abaixo do piso, mas a atualização provada troca este mesmo executável: não bloqueia.
+                if version < floor and not (tool in updates and Path(shutil.which(tool)).resolve() == artifacts.BIN / tool):
                     blockers.append(f'{tool} incompatível; requer >= ' + '.'.join(map(str, floor)) + '; atualize manualmente')
             except (ValueError, OSError, subprocess.TimeoutExpired) as exc:
                 blockers.append(f'não foi possível reutilizar {tool}: {exc}')
     for tool in ('uv', 'chezmoi', 'nu'):
-        if tool in fs.COMPONENTS and not shutil.which(tool):
+        if tool in fs.COMPONENTS and (not shutil.which(tool) or tool in updates):
             user_components.append(tool)
     if 'plugins' in fs.COMPONENTS:
         user_components.append('plugins')

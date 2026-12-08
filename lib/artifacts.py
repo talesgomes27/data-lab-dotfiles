@@ -132,6 +132,49 @@ def python_dirs(validate=True):
     return result
 
 
+def selected(component):
+    machine, libc = os.environ.get('DEVSHELL_MACHINE', ''), os.environ.get('DEVSHELL_LIBC', '')
+    return [a for a in json.loads((fs.ROOT / 'manifests/artifacts.json').read_text())['artifacts']
+            if a['component'] == component and a['arch'] in ('any', machine) and a['libc'] in ('any', libc)]
+
+
+def read_receipt(component, root):
+    """R-062: recibo válido ou None; caminhos relativos ao destino, sem '..'.
+
+    Devolve {'files': {CAMINHO: SHA-256}, 'artifacts': [SHA-256]}."""
+    try:
+        text = fs.read_own_regular(fs.STATE / 'install-receipts' / f'{component}.json')
+        data = json.loads(text) if text is not None else None
+    except (ValueError, OSError):
+        return None
+    if not isinstance(data, dict) or data.get('version') != 1 or data.get('component') != component \
+            or data.get('destination') != str(root) or not isinstance(data.get('files'), dict) \
+            or not isinstance(data.get('artifacts', []), list) \
+            or not all(isinstance(sha, str) and fs.SHA256.fullmatch(sha) for sha in data.get('artifacts', [])):
+        return None
+    files = {}
+    for relative, sha in data['files'].items():
+        path = PurePosixPath(relative) if isinstance(relative, str) else None
+        if path is None or path.is_absolute() or not path.parts or '..' in path.parts \
+                or not isinstance(sha, str) or not fs.SHA256.fullmatch(sha):
+            return None
+        files[str(root / path)] = sha
+    return {'files': files, 'artifacts': sorted(data.get('artifacts', []))}
+
+
+def destination_of(component):
+    return DATA / 'fonts/FiraCodeNerdFont' if component == 'firacode' else DATA / 'devshell/plugins' if component == 'plugins' else BIN
+
+
+def update_from(component):
+    """R-090: artefatos do recibo quando diferem do manifesto atual; None sem recibo ou já em dia."""
+    receipt = read_receipt(component, destination_of(component))
+    current = sorted(artifact['sha256'] for artifact in selected(component))
+    if receipt is None or not receipt['artifacts'] or receipt['artifacts'] == current:
+        return None
+    return receipt['artifacts']
+
+
 def install_plan():
     if COMPONENT not in ('uv', 'chezmoi', 'nu', 'plugins', 'python', 'firacode', 'pyinit'):
         raise ValueError('componente de instalação desconhecido')
@@ -150,19 +193,22 @@ def install_plan():
                 commands += python_tools.commands(row, spec, offline)
         plan |= {'commands': commands, 'directories': dirs, 'spec': spec, 'tools': tools}
     else:
-        artifacts = json.loads((fs.ROOT / 'manifests/artifacts.json').read_text())['artifacts']
-        selected = [a for a in artifacts if a['component'] == COMPONENT and a['arch'] in ('any', os.environ['DEVSHELL_MACHINE']) and a['libc'] in ('any', os.environ['DEVSHELL_LIBC'])]
-        if not selected:
+        chosen = selected(COMPONENT)
+        if not chosen:
             raise ValueError('sem artefato controlado para esta arquitetura/libc; instalação manual necessária')
-        for artifact in selected:
+        for artifact in chosen:
             if not re.fullmatch(r'[a-f0-9]{64}', artifact['sha256']):
                 raise ValueError('checksum inválido no manifesto')
             url = urllib.parse.urlparse(artifact['url'])
             if url.scheme != 'https' or url.hostname not in ('github.com', 'api.github.com') or url.username:
                 raise ValueError('origem de download não autorizada')
-        destination = DATA / 'fonts/FiraCodeNerdFont' if COMPONENT == 'firacode' else DATA / 'devshell/plugins' if COMPONENT == 'plugins' else BIN
+        destination = destination_of(COMPONENT)
         fs.safe_path(destination)
-        plan |= {'artifacts': selected, 'destination': str(destination)}
+        plan |= {'artifacts': chosen, 'destination': str(destination)}
+        # R-090: a troca de versão entra no hash; o recibo mudou, o plano antigo deixa de valer.
+        previous = update_from(COMPONENT)
+        if previous:
+            plan['update_from'] = previous
         if COMPONENT == 'firacode':
             plan['commands'] = [['fc-cache', '-f', str(destination)]]
     plan['source_sha256'] = fs.build_plan()['source_sha256']
@@ -297,6 +343,8 @@ def write_receipt(plan, files):
 
 def apply(plan):
     check(plan)
+    receipt = read_receipt(COMPONENT, Path(plan['destination']))
+    proven = receipt['files'] if receipt else {}
     files = {}
     for artifact in plan['artifacts']:
         content = download(artifact)
@@ -306,19 +354,22 @@ def apply(plan):
                 target /= artifact['name']
             target /= relative
             before = fs.snapshot(target)
-            if before and before['sha256'] != fs.digest(data):
-                raise ValueError(f'instalação preexistente diferente: {target}; atualize manualmente')
-            files[target] = data
+            # R-091 / D-043: só troca o que o recibo prova ser da CLI e intocado; sem backup (desfazer = reinstalar).
+            if before and before['sha256'] != fs.digest(data) and proven.get(str(target)) != before['sha256']:
+                raise ValueError(f'instalação preexistente diferente e não comprovada pelo recibo do install: {target}; atualize manualmente')
+            files[target] = (data, before and before['sha256'])
     changed = 0
+    mode = 0o644 if COMPONENT in ('plugins', 'firacode') else 0o755
     with fs.locked():
-        for path, data in files.items():
+        for path, (_, expected) in files.items():
             before = fs.snapshot(path)
-            if before and before['sha256'] != fs.digest(data):
+            if (before and before['sha256']) != expected:
                 raise ValueError(f'alvo mudou durante instalação: {path}')
+        files = {path: data for path, (data, _) in files.items()}
         for path, data in files.items():
             before = fs.snapshot(path)
-            if not before:
-                fs.atomic(path, data, mode=0o644 if COMPONENT in ('plugins', 'firacode') else 0o755)
+            if not before or before['sha256'] != fs.digest(data):
+                fs.atomic(path, data, mode=mode)
                 changed += 1
             elif COMPONENT not in ('plugins', 'firacode') and not before['mode'] & 0o100:
                 fs.atomic(path, data, metadata=before | {'mode': before['mode'] | 0o100})
@@ -327,8 +378,8 @@ def apply(plan):
             # Repetir também após falha anterior na atualização do cache.
             subprocess.run(plan['commands'][0], check=True, capture_output=True)
         # R-062: só depois de tudo, inclusive o fc-cache; um install que falha não deixa recibo.
-        if COMPONENT in ('plugins', 'firacode', 'pyinit'):
-            write_receipt(plan, files)
+        # R-092: uv, chezmoi e nu também ganham recibo, para a próxima versão poder trocá-los.
+        write_receipt(plan, files)
     fs.report({'operation': plan['operation'], 'changed': changed,
                'message': 'Instalações não são removidas por rollback de dotfiles; consulte SECURITY.md.'})
 
@@ -341,6 +392,8 @@ def report_plan(plan):
             print('  ', shlex.join(command))
         for row in plan.get('tools', []):
             print(f"   ferramenta {row['name']}: {row['state']}; venv {row['venv']}; link {row['link']} -> {row['venv']}/bin/{row['name']}")
+        if plan.get('update_from'):
+            print('   atualiza a versão anterior instalada pela CLI (recibo); só troca arquivos idênticos ao recibo, sem backup')
         for artifact in plan.get('artifacts', []):
             print('  ', artifact.get('name', plan['operation'].removeprefix('install-')), artifact['version'], artifact['url'], artifact['sha256'])
 

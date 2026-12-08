@@ -328,6 +328,74 @@ PY
     [[ "$(/usr/bin/cat "$HOME/.local/bin/chezmoi")" == *antigo* ]]
 }
 
+# R-090: nova versão do chezmoi no manifesto (o mesmo stub com uma linha a mais).
+bump_chezmoi() {
+    /usr/bin/cp "$HOME/.local/bin/chezmoi" "$SETUP_BIN/chezmoi"
+    printf '# versão nova\n' >>"$SETUP_BIN/chezmoi"
+    seed_artifact chezmoi
+}
+
+install_approved() {
+    local hash
+    hash=$("$SETUP_REPO/bin/devshell" install --component "$1" --json | python3 -c 'import json,sys;print(json.load(sys.stdin)["approval"])')
+    "$SETUP_REPO/bin/devshell" install --component "$1" --approve "$hash" --offline
+}
+
+@test 'R-091 install troca a versão anterior provada pelo recibo, sem backup' {
+    prepare_setup
+    seed_artifact chezmoi
+    /usr/bin/rm "$SETUP_BIN/chezmoi"
+    install_approved chezmoi
+    old=$(/usr/bin/sha256sum <"$HOME/.local/bin/chezmoi")
+    bump_chezmoi
+    /usr/bin/rm "$SETUP_BIN/chezmoi"
+    run "$SETUP_REPO/bin/devshell" install --component chezmoi --json
+    [ "$status" -eq 0 ]
+    printf '%s' "$output" | python3 -c 'import json,sys;p=json.load(sys.stdin);assert len(p["update_from"])==1 and p["update_from"][0]!=p["artifacts"][0]["sha256"]'
+    run install_approved chezmoi
+    [ "$status" -eq 0 ]
+    [[ "$(/usr/bin/tail -n 1 "$HOME/.local/bin/chezmoi")" == '# versão nova' ]]
+    [ "$(/usr/bin/sha256sum <"$HOME/.local/bin/chezmoi")" != "$old" ]
+    [ "$(/usr/bin/stat -c %a "$HOME/.local/bin/chezmoi")" = 755 ]
+    python3 -c 'import json,sys;r=json.load(open(sys.argv[1]));m=json.load(open(sys.argv[2]));assert r["artifacts"]==[a["sha256"] for a in m["artifacts"] if a["component"]=="chezmoi"]' \
+        "$XDG_STATE_HOME/devshell/install-receipts/chezmoi.json" "$SETUP_REPO/manifests/artifacts.json"
+    [ -z "$(/usr/bin/find "$XDG_STATE_HOME/devshell" -path '*backup*' -print -quit)" ]
+    run "$SETUP_REPO/bin/devshell" install --component chezmoi --json
+    printf '%s' "$output" | python3 -c 'import json,sys;assert "update_from" not in json.load(sys.stdin)'
+}
+
+@test 'R-091 arquivo editado depois do install continua recusado na atualização' {
+    prepare_setup
+    seed_artifact chezmoi
+    /usr/bin/rm "$SETUP_BIN/chezmoi"
+    install_approved chezmoi
+    bump_chezmoi
+    /usr/bin/rm "$SETUP_BIN/chezmoi"
+    printf '# editado por mim\n' >>"$HOME/.local/bin/chezmoi"
+    run install_approved chezmoi
+    [ "$status" -eq 2 ]
+    [[ "$output" == *'não comprovada pelo recibo'* ]]
+    [[ "$(/usr/bin/tail -n 1 "$HOME/.local/bin/chezmoi")" == '# editado por mim' ]]
+}
+
+@test 'R-093 setup oferece a atualização do chezmoi instalado pela CLI' {
+    prepare_setup
+    seed_artifact chezmoi
+    /usr/bin/rm "$SETUP_BIN/chezmoi"
+    run bash -c 'python3 "$FOUNDRY_ROOT/tests/answer.py" "componente chezmoi conforme=s" "Aplicar os dotfiles=s" -- "$SETUP_REPO/bin/devshell" setup --profile minimal --offline'
+    [ "$status" -eq 0 ]
+    bump_chezmoi
+    /usr/bin/rm "$SETUP_BIN/chezmoi"
+    run bash -c 'python3 "$FOUNDRY_ROOT/tests/answer.py" "componente chezmoi conforme=s" -- "$SETUP_REPO/bin/devshell" setup --offline'
+    [ "$status" -eq 0 ]
+    [[ "$output" == *'componente chezmoi: instalar ou atualizar'* ]]
+    [[ "$output" == *'atualiza a versão anterior instalada pela CLI'* ]]
+    [[ "$(/usr/bin/tail -n 1 "$HOME/.local/bin/chezmoi")" == '# versão nova' ]]
+    run "$SETUP_REPO/bin/devshell" setup --offline
+    [ "$status" -eq 0 ]
+    [[ "$output" == *'Nada a fazer'* ]]
+}
+
 @test 'setup personal instala pacote aprovado e verifica plugins sem rede' {
     prepare_setup
     seed_artifact plugins

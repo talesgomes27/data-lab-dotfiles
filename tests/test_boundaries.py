@@ -122,18 +122,21 @@ class ArtifactBoundary(unittest.TestCase):
             target.parent.mkdir()
             target.write_bytes(b'fixture')
             target.chmod(0o600)
-            plan = {'operation': 'install-chezmoi', 'approval': 'ok', 'destination': str(target.parent), 'artifacts': [{}]}
+            plan = {'operation': 'install-chezmoi', 'approval': 'ok', 'destination': str(target.parent), 'artifacts': [{'sha256': 'a' * 64}]}
             with patch.object(artifacts, 'COMPONENT', 'chezmoi'), patch.object(state, 'STATE', base / 'state'), \
                  patch.object(artifacts, 'download', return_value=b'x'), patch.object(artifacts, 'members', return_value={'chezmoi': b'fixture'}), \
                  patch.object(state, 'report'), patch.dict(os.environ, {'DEVSHELL_APPROVAL': 'ok'}):
                 artifacts.apply(plan)
             self.assertEqual(target.stat().st_mode & 0o777, 0o700)
             self.assertEqual(target.read_bytes(), b'fixture')
+            # R-092: chezmoi também grava recibo com o artefato do plano.
+            receipt = json.loads((base / 'state/install-receipts/chezmoi.json').read_text())
+            self.assertEqual(receipt['artifacts'], ['a' * 64])
 
     def test_new_artifact_has_final_mode_when_atomically_published(self):
         with tempfile.TemporaryDirectory() as temp:
             base = Path(temp)
-            plan = {'operation': 'install-chezmoi', 'approval': 'ok', 'destination': str(base / 'bin'), 'artifacts': [{}]}
+            plan = {'operation': 'install-chezmoi', 'approval': 'ok', 'destination': str(base / 'bin'), 'artifacts': [{'sha256': 'a' * 64}]}
             with patch.object(artifacts, 'COMPONENT', 'chezmoi'), patch.object(state, 'STATE', base / 'state'), \
                  patch.object(artifacts, 'download', return_value=b'x'), patch.object(artifacts, 'members', return_value={'chezmoi': b'fixture'}), \
                  patch.object(state, 'report'), patch.object(Path, 'chmod', side_effect=AssertionError('chmod após publicação')), \

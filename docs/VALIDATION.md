@@ -33,6 +33,24 @@ evidência não afirma que estejam instaladas nos estudos de cada usuário.
 O teste de JupyterLab por CLI não demonstra um fluxo completo de notebook no
 navegador. A integridade conferida pelo doctor tem os limites de SECURITY.md.
 
+## Atualização provada pelo recibo e aliases (E4/E5) — 2026-12-08
+
+R-090 a R-093 e D-043 da [spec](spec.md). O `install` troca arquivos que o
+recibo prova serem da CLI e intocados, sem backup; uv, chezmoi e nu gravam
+recibo; o `setup` oferece a atualização. A ajuda lista os comandos principais,
+com `status` e `update` como sinônimos.
+
+`bash scripts/check.sh` com HOME em modo 700, Ubuntu 26.04 x86_64: ShellCheck,
+shfmt, Ruff 0.17.3, sintaxe Zsh/Python, 243 Bats e 205 unittest passaram, sem
+skips. Testes novos: três cenários R-09x em `tests/setup.bats` (troca provada,
+arquivo editado recusado, setup oferece a atualização) e o de sinônimos em
+`tests/core.bats`; dois unittest de install ganharam `sha256` na fixture e a
+conferência do recibo do chezmoi. Uma rodada intermediária falhou em quatro
+Bats de pyinit porque o submódulo local estava no commit anterior ao #28;
+depois de `git submodule update --init` passaram. Cenários com uv e nu reais,
+matriz de containers, smoke online e CI não executados; o caminho de troca é o
+mesmo para todos os componentes de artefato e foi exercitado com chezmoi.
+
 ## Instalação em um comando e remoção do bootstrap.sh — 2026-12-08
 
 Itens E1 a E3 do [parecer de auditoria](audit-report.md). Mudança só de

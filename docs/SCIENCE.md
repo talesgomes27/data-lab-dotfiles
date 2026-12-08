@@ -97,7 +97,7 @@ Rollback dos dotfiles preserva o gerador e os ambientes criados.
 A versão fixada de `python-template-linux` oferece `--fix-permissions`, com as
 opções independentes `--sync` e `--allow-direnv`. Para atualizar uma instalação
 anterior de `pyinit`, use o instalador do componente e revise o novo plano;
-`devshell update` atualiza somente os dotfiles. A manutenção do pin atualiza
+`devshell apply` atualiza somente os dotfiles. A manutenção do pin atualiza
 juntos gitlink, versão, URL e SHA-256, conforme
 [CONTRIBUTING](../CONTRIBUTING.md#atualizar-o-template-python). O instalador
 preserva arquivos divergentes: se encontrar uma versão anterior, mantenha-a
