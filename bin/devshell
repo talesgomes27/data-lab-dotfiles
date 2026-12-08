@@ -33,7 +33,7 @@ Comandos: setup doctor diff plan apply rollback install uninstall leave project
   --all           rollback: planejar desfazer a cadeia inteira, até antes do primeiro apply
   --prune --keep N  rollback: planejar a remoção irreversível dos backups,
                   mantendo a transação atual e N-1 anteriores (com --approve)
-  --component devshell|uv|chezmoi|nu|plugins|python|firacode|pyinit  Alvo de install (default: uv)
+  --component devshell|uv|chezmoi|nu|starship|plugins|python|firacode|pyinit  Alvo de install (default: uv)
                   uninstall exige --component python|devshell|pyinit|plugins|firacode
   --help          Mostrar esta ajuda
 apply altera só dotfiles. install é separado e exige aprovação.

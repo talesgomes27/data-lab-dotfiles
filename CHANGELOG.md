@@ -2,6 +2,13 @@
 
 ## Não publicado
 
+- **Starship instalado pelo projeto:** deixa de vir do pacote da distribuição e
+  passa a ser um componente de usuário como o uv, com a release oficial v1.27.0
+  fixada por SHA-256 (musl estático, x86_64 e aarch64) em `~/.local/bin`. O
+  setup o instala quando falta e o atualiza pelo recibo quando o manifesto muda.
+  Um Starship já no PATH é mantido; `install --component starship` passa a usar
+  o do projeto. O CI usa o mesmo install no lugar do download manual da 1.22.1.
+
 - **Chezmoi deixa de ser necessário (ADR 005):** a CLI já calculava os bytes de
   cada dotfile; o Chezmoi só os renderizava de novo para conferir. Ele saiu do
   perfil `minimal` e do `check.sh`. A guarda de fontes estáticas continua.

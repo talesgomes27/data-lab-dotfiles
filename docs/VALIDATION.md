@@ -33,6 +33,23 @@ evidência não afirma que estejam instaladas nos estudos de cada usuário.
 O teste de JupyterLab por CLI não demonstra um fluxo completo de notebook no
 navegador. A integridade conferida pelo doctor tem os limites de SECURITY.md.
 
+## Starship como componente do projeto — 2026-12-08
+
+Mudança: o Starship sai de `packages.tsv` e entra em `artifacts.json` (v1.27.0,
+musl estático, x86_64 e aarch64), instalado em `~/.local/bin` com recibo, como
+o uv (R-110, D-045). Os SHA-256 vieram dos tarballs baixados da release oficial
+e conferem com os `.sha256` publicados.
+
+Comando: `bash scripts/check.sh` com HOME, XDG e cache temporários, em Ubuntu
+26.04 x86_64. ShellCheck, shfmt, Ruff, sintaxe e 249 Bats passaram, sem
+skips. Na primeira rodada, 10 unittest de uninstall falharam com "permissões
+inseguras" porque a pasta acima da HOME temporária não tinha modo 700; com
+ela em 700, os 205 unittest passaram.
+
+Não verificado: o `starship.toml` dos dotfiles não foi carregado pelo binário
+1.27.0 baixado (a execução foi bloqueada nesta sessão); a máquina usa o 1.22.1
+da distribuição. Matriz de containers, aarch64 e CI não executados.
+
 ## Aplicação sem Chezmoi e lançador no setup (S1/S3) — 2026-12-08
 
 ADR 005 / D-044 e R-100 a R-102 da [spec](spec.md). O Chezmoi saiu do perfil

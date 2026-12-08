@@ -79,9 +79,9 @@ git pull
 
 O setup começa por um resumo do que vai fazer, pergunta só pelas etapas que
 têm algo a mudar e termina sem perguntas quando está tudo em dia. Versões novas
-de uv, Chezmoi, Nushell, plugins, fonte e pyinit trazidas pelo checkout entram
+de uv, Chezmoi, Nushell, Starship, plugins, fonte e pyinit trazidas pelo checkout entram
 como uma etapa própria, trocando só o que a CLI instalou
-([detalhes](docs/INSTALLATION.md#versões-novas-de-uv-chezmoi-nushell-plugins-fonte-e-pyinit)). O `doctor`
+([detalhes](docs/INSTALLATION.md#versões-novas-de-uv-chezmoi-nushell-starship-plugins-fonte-e-pyinit)). O `doctor`
 indica o próximo passo quando encontra pendências.
 
 Se você aplicou os dotfiles antes desta versão, rode uma vez

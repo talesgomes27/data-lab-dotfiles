@@ -36,10 +36,10 @@ def target_paths():
             continue
         if kinds <= {'permissions'}:
             paths.add(Path(key))
-    paths.update(artifacts.BIN / tool for tool in ('uv', 'chezmoi', 'nu', 'pyinit') if tool in fs.COMPONENTS)
+    paths.update(artifacts.BIN / tool for tool in (*artifacts.USER_BINARIES, 'pyinit') if tool in fs.COMPONENTS)
     if 'uv' in fs.COMPONENTS:
         paths.add(artifacts.BIN / 'uvx')
-    if any(component in fs.COMPONENTS for component in ('plugins', 'firacode', 'pyinit')) or any(not shutil.which(tool) for tool in ('uv', 'chezmoi', 'nu') if tool in fs.COMPONENTS):
+    if any(component in fs.COMPONENTS for component in ('plugins', 'firacode', 'pyinit')) or any(not shutil.which(tool) for tool in artifacts.USER_BINARIES if tool in fs.COMPONENTS):
         paths.add(artifacts.CACHE / 'artifact')
     if 'python-tools' in fs.COMPONENTS:
         dirs = artifacts.python_dirs(validate=False)
@@ -151,10 +151,10 @@ def repair_permission(issue):
 
 def inspect():
     permissions = permission_review()
-    deps = fs.dependencies(exclude=('uv', 'chezmoi', 'nu'))
+    deps = fs.dependencies(exclude=artifacts.USER_BINARIES)
     versions, blockers, user_components = {}, fs.zsh_compiled_issues(), []
     # R-093: versão anterior instalada pela CLI (recibo) entra no setup como atualização.
-    updates = {tool for tool in ('uv', 'chezmoi', 'nu') if tool in fs.COMPONENTS and artifacts.update_from(tool)}
+    updates = {tool for tool in artifacts.USER_BINARIES if tool in fs.COMPONENTS and artifacts.update_from(tool)}
     if not permissions:
         for tool, floor in fs.version_floors().items():
             if tool not in fs.COMPONENTS or not shutil.which(tool):
@@ -168,7 +168,7 @@ def inspect():
                     blockers.append(f'{tool} incompatível; requer >= ' + '.'.join(map(str, floor)) + '; atualize manualmente')
             except (ValueError, OSError, subprocess.TimeoutExpired) as exc:
                 blockers.append(f'não foi possível reutilizar {tool}: {exc}')
-    for tool in ('uv', 'chezmoi', 'nu'):
+    for tool in artifacts.USER_BINARIES:
         if tool in fs.COMPONENTS and (not shutil.which(tool) or tool in updates):
             user_components.append(tool)
     if 'plugins' in fs.COMPONENTS:

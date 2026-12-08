@@ -150,7 +150,7 @@ def remains():
     local = fs.CONFIG / 'zsh/.zshenv.local'
     if os.path.lexists(local):
         lines.append(f'extensão pessoal do Zsh: {local}')
-    for tool in ('uv', 'chezmoi', 'nu'):
+    for tool in artifacts.USER_BINARIES:
         found = shutil.which(tool)
         if found:
             lines.append(f'{tool}: {found} (a CLI não o remove)')
