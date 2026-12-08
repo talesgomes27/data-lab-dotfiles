@@ -133,6 +133,8 @@ TROUBLESHOOTING e SECURITY, cada um encurtado ao caminho comum.
 - **S1 e S3 resolvidos:** ADR 005 / D-044 (Chezmoi fora do `minimal` e da
   aplicação) e R-100 a R-102 (lançador como etapa opcional do setup;
   componente retirado não trava os perfis lembrados).
+- **Desinstalar uv, Chezmoi, Nushell (e Starship) resolvido:** R-111 substitui o
+  N-014; prova pelo recibo do install ou pelo pacote em cache.
 
 ## Ordem sugerida
 

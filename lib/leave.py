@@ -153,7 +153,7 @@ def remains():
     for tool in artifacts.USER_BINARIES:
         found = shutil.which(tool)
         if found:
-            lines.append(f'{tool}: {found} (a CLI não o remove)')
+            lines.append(f'{tool}: {found} (a saída não o remove; use uninstall --component {tool})')
     lines.append(f"CPython do uv: {artifacts.python_dirs(validate=False)['UV_PYTHON_INSTALL_DIR']} (remova com uv python uninstall)")
     lines.append('pacotes do sistema instalados pelo setup: remova com o gerenciador da distribuição')
     lines.append('diretórios criados pela CLI que ficaram vazios podem ser removidos à mão')

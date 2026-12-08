@@ -2,6 +2,12 @@
 
 ## Não publicado
 
+- **Desinstalar uv, Chezmoi, Nushell e Starship:** `uninstall --component`
+  passa a aceitá-los, removendo só o executável que o recibo do install ou o
+  pacote em cache provam ser da CLI. Um binário de outra fonte fica para
+  remoção manual; `~/.local/bin` nunca é varrida. A saída (`leave`) continua
+  sem removê-los e agora indica o comando.
+
 - **Starship instalado pelo projeto:** deixa de vir do pacote da distribuição e
   passa a ser um componente de usuário como o uv, com a release oficial v1.27.0
   fixada por SHA-256 (musl estático, x86_64 e aarch64) em `~/.local/bin`. O

@@ -33,6 +33,22 @@ evidência não afirma que estejam instaladas nos estudos de cada usuário.
 O teste de JupyterLab por CLI não demonstra um fluxo completo de notebook no
 navegador. A integridade conferida pelo doctor tem os limites de SECURITY.md.
 
+## Desinstalar uv, Chezmoi, Nushell e Starship (R-111) — 2026-12-08
+
+Mudança: `uninstall --component uv|chezmoi|nu|starship` remove só os
+executáveis nomeados no manifesto (e no recibo) cujo SHA-256 bate com o recibo
+do install ou com o pacote em cache; o N-014 fica substituído.
+
+Comando: `bash scripts/check.sh` com HOME, XDG e cache temporários (modo 700) e
+sem `chezmoi` no PATH, como no runner, em Ubuntu 26.04 x86_64. ShellCheck,
+shfmt, Ruff, sintaxe, 250 Bats e 208 unittest passaram, sem skips.
+
+Plano real, só leitura (sem `--approve`), na HOME do mantenedor: `starship` e
+`chezmoi` com recibo aparecem como `remove`; o `uv`, instalado antes dos
+recibos e sem pacote em cache, aparece como `manual`, com os avisos do perfil
+`minimal` e das ferramentas Python. Nada foi removido. Matriz de containers e CI
+não executados.
+
 ## Starship como componente do projeto — 2026-12-08
 
 Mudança: o Starship sai de `packages.tsv` e entra em `artifacts.json` (v1.27.0,

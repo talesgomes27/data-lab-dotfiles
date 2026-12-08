@@ -263,7 +263,8 @@ problemas dos atalhos. Os componentes declarados estão em `profiles/` e
 
 `uninstall --component X` retira o que `install` colocou na HOME. Vale para
 `python` (as venvs das ferramentas e seus symlinks), `devshell` (o lançador),
-`pyinit`, `plugins` e `firacode`. Sem `--approve`, ele só mostra o plano,
+`pyinit`, `plugins`, `firacode`, `uv`, `chezmoi`, `nu` e `starship`. Sem
+`--approve`, ele só mostra o plano,
 sem gravar nada (saída executada em HOME temporária):
 
 ```console

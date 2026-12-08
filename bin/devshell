@@ -34,7 +34,7 @@ Comandos: setup doctor diff plan apply rollback install uninstall leave project
   --prune --keep N  rollback: planejar a remoção irreversível dos backups,
                   mantendo a transação atual e N-1 anteriores (com --approve)
   --component devshell|uv|chezmoi|nu|starship|plugins|python|firacode|pyinit  Alvo de install (default: uv)
-                  uninstall exige --component python|devshell|pyinit|plugins|firacode
+                  uninstall exige --component python|devshell|pyinit|plugins|firacode|uv|chezmoi|nu|starship
   --help          Mostrar esta ajuda
 apply altera só dotfiles. install é separado e exige aprovação.
 install --component devshell instala um lançador local para este checkout, sem downloads.
@@ -191,7 +191,7 @@ elif [[ "$command" == leave ]]; then
     source "$ROOT/lib/leave.sh"
     leave_environment "$dry_run" "$purge_state"
 elif [[ "$command" == uninstall ]]; then
-    ((component_set)) || fail 'uninstall exige --component python|devshell|pyinit|plugins|firacode'
+    ((component_set)) || fail 'uninstall exige --component python|devshell|pyinit|plugins|firacode|uv|chezmoi|nu|starship'
     [[ "$replace" == 0 && "$profile_set" == 0 ]] || fail 'uninstall não aceita --replace-existing nem --profile'
     ((dry_run == 0)) || export DEVSHELL_APPROVAL=''
     exec "${python_command[@]}" "$ROOT/lib/uninstall.py"

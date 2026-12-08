@@ -1739,10 +1739,58 @@ class Uninstall(unittest.TestCase):
         return sorted((str(p), p.lstat().st_mode, p.read_bytes() if p.is_file() and not p.is_symlink() else b'')
                       for p in self.home.rglob('*'))
 
-    def test_r060_excluded_and_unknown_components_are_refused(self):
-        for component in ('uv', 'chezmoi', 'nu', 'tudo', 'all'):
+    def test_r060_unknown_components_are_refused(self):
+        for component in ('tudo', 'all', 'python-tools'):
             with self.subTest(component), self.assertRaises(ValueError):
                 self.uninstall.plan(component)
+
+    def user_binary(self, component, members, cached=True):
+        content = self.tarball(members)
+        sha = state.digest(content)
+        self.artifacts.append({'component': component, 'arch': 'x86_64', 'libc': 'any', 'format': 'tar.gz',
+                               'binary': component, 'binaries': sorted(members), 'sha256': sha, 'version': '1',
+                               'url': 'https://github.com/x/y'})
+        if cached:
+            self.write(self.cache / sha, content)
+        return {name: self.write(artifacts.BIN / name, data, 0o755) for name, data in members.items()}
+
+    def test_r111_user_binary_by_receipt_or_cache_never_scans_bin(self):
+        files = self.user_binary('uv', {'uv': b'uv novo\n', 'uvx': b'uvx novo\n'})
+        mine = self.write(artifacts.BIN / 'meu-script', b'#!/bin/sh\n', 0o755)
+        self.assertEqual(self.actions('uv'), {str(files['uv']): 'remove', str(files['uvx']): 'remove'})
+        self.assertNotIn(str(mine), self.actions('uv'))
+        files['uv'].write_bytes(b'editado\n')
+        self.assertEqual(self.actions('uv')[str(files['uv'])], 'manual')
+        for cached in self.cache.iterdir():
+            cached.unlink()
+        with patch.object(artifacts, 'download', side_effect=AssertionError('o plano não pode baixar')):
+            items = {item['path']: item for item in self.uninstall.plan('uv')['items']}
+            self.assertEqual(items[str(files['uvx'])]['action'], 'manual')
+            self.assertIn('outra fonte', items[str(files['uvx'])]['reason'])
+            self.receipt('uv', {'uv': state.digest(b'uv antigo\n'), 'uvx': state.digest(b'uvx novo\n')}, artifacts.BIN)
+            files['uv'].write_bytes(b'uv antigo\n')
+            self.assertEqual(set(self.actions('uv').values()), {'remove'})
+
+    def test_r111_missing_binary_plans_nothing_and_uv_warns(self):
+        self.user_binary('nu', {'nu': b'nu\n'})
+        (artifacts.BIN / 'nu').unlink()
+        self.assertEqual(self.uninstall.plan('nu')['items'], [])
+        self.assertEqual(self.uninstall.plan('nu')['warnings'], [])
+        self.user_binary('uv', {'uv': b'uv\n'})
+        warnings = ' '.join(self.uninstall.plan('uv')['warnings'])
+        self.assertIn('perfil minimal, que todo setup inclui', warnings)
+        self.assertIn('ferramentas Python', warnings)
+
+    def test_r111_apply_removes_binary_and_receipt_keeps_other_files(self):
+        files = self.user_binary('starship', {'starship': b'starship\n'})
+        self.receipt('starship', {'starship': state.digest(b'starship\n')}, artifacts.BIN)
+        mine = self.write(artifacts.BIN / 'meu-script', b'#!/bin/sh\n', 0o755)
+        result = self.approve('starship')
+        self.assertEqual(result['removed'], 1)
+        self.assertFalse(files['starship'].exists())
+        self.assertTrue(mine.exists())
+        self.assertFalse((self.state_dir / 'install-receipts/starship.json').exists())
+        self.assertIn('install --component starship', result['message'])
 
     def test_r061_devshell_removes_only_generated_bytes_and_lists_original_backup(self):
         for path, (content, mode) in self.launcher.contents().items():
