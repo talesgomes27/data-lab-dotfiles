@@ -3,18 +3,16 @@
 load core_setup
 
 prepare_setup() {
-    local original_python original_chezmoi utility
+    local original_python utility
     export SETUP_ORIGINAL_PATH="$PATH"
     original_python=$(command -v python3)
-    original_chezmoi=$(command -v chezmoi)
     export SETUP_BIN="$BATS_TEST_TMPDIR/bin" SETUP_LOG="$BATS_TEST_TMPDIR/actions.log"
-    export SETUP_REAL_CHEZMOI="$original_chezmoi"
     export SETUP_REPO="$BATS_TEST_TMPDIR/repo"
     mkdir -p "$SETUP_BIN" "$SETUP_REPO"
     cp -a "$FOUNDRY_ROOT/bin" "$FOUNDRY_ROOT/lib" "$FOUNDRY_ROOT/manifests" "$FOUNDRY_ROOT/profiles" "$FOUNDRY_ROOT/dotfiles" "$FOUNDRY_ROOT/.chezmoiroot" "$SETUP_REPO/"
     for utility in bash dirname uname getconf grep cat; do ln -s "$(command -v "$utility")" "$SETUP_BIN/$utility"; done
     ln -s "$original_python" "$SETUP_BIN/python3"
-    for utility in git zsh uv nu starship fzf zoxide direnv rg fdfind batcat eza delta shellcheck shfmt bats fc-cache btop ncdu tldr lazygit pyinit; do
+    for utility in git zsh uv chezmoi nu starship fzf zoxide direnv rg fdfind batcat eza delta shellcheck shfmt bats fc-cache btop ncdu tldr lazygit pyinit; do
         cat >"$SETUP_BIN/$utility" <<'BIN'
 #!/usr/bin/env bash
 case ${0##*/} in
@@ -74,10 +72,6 @@ esac
 BIN
         chmod +x "$SETUP_BIN/$utility"
     done
-    cat >"$SETUP_BIN/chezmoi" <<'BIN'
-#!/usr/bin/env bash
-exec "$SETUP_REAL_CHEZMOI" "$@"
-BIN
     cat >"$SETUP_BIN/sudo" <<'BIN'
 #!/usr/bin/env bash
 printf 'sudo %s\n' "$*" >> "$SETUP_LOG"
@@ -93,7 +87,7 @@ chmod +x "$SETUP_BIN/fzf"
 BIN
     # chmod é chamado apenas pelo mock de pacote dentro de /tmp.
     ln -s "$(command -v chmod)" "$SETUP_BIN/chmod"
-    chmod +x "$SETUP_BIN/chezmoi" "$SETUP_BIN/sudo" "$SETUP_BIN/apt-get"
+    chmod +x "$SETUP_BIN/sudo" "$SETUP_BIN/apt-get"
     seed_artifact pyinit
     export PATH="$SETUP_BIN"
     # R-100: lançador já instalado; os cenários da etapa opcional o removem.
