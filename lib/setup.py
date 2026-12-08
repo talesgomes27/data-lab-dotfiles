@@ -247,7 +247,17 @@ def summary(inspection):
         recorded = None
     remembered = recorded is not None and fs.canonical_profiles(recorded.strip()) == fs.canonical_profiles(os.environ['DEVSHELL_PROFILES'])
     steps.append({'step': 'perfis', 'status': 'em dia' if remembered else 'registrar', 'detail': '' if remembered else os.environ['DEVSHELL_PROFILES']})
-    return {'steps': steps, 'blockers': inspection['blockers'],
+    # R-100: etapa opcional; recusá-la não pode fazer o setup perguntar de novo quando todo o resto está em dia.
+    plan, error = cli_json('install', '--component', 'devshell')
+    if plan:
+        writes = any(entry['action'] == 'write' for entry in plan['files'])
+        conflict = any(entry['conflict'] for entry in plan['files'])
+        status = 'manual' if conflict else 'instalar' if writes else 'em dia'
+        detail = 'lançador de outro checkout; revise install --component devshell' if conflict else '~/.local/bin/devshell' if writes else ''
+    else:
+        status, detail = unavailable(error)
+    launcher = {'step': 'comando devshell (opcional)', 'status': status, 'detail': detail}
+    return {'steps': [*steps, launcher], 'blockers': inspection['blockers'],
             'nothing_to_do': not inspection['blockers'] and all(step['status'] == 'em dia' for step in steps)}
 
 

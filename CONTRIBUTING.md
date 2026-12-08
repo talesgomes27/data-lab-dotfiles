@@ -17,7 +17,7 @@ de aprovação, os perfis declarativos e os manifestos fixados. Consulte as
 
 ## Preparar o ambiente de desenvolvimento
 
-As verificações exigem Python >=3.11, Bash, ShellCheck, shfmt, Bats, Chezmoi,
+As verificações exigem Python >=3.11, Bash, ShellCheck, shfmt, Bats,
 Zsh, Nushell, uv, direnv e Ruff na versão de `manifests/python.json` no PATH. Eza é necessário para o cenário de listagem
 real e Starship para os cenários de prompt; uma
 verificação com skips não comprova esses cenários. Os

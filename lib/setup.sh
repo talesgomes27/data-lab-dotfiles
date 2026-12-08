@@ -31,6 +31,30 @@ setup_path() {
     done < <(devshell_python "$ROOT/dotfiles/dot_config/devshell/safe-path.py" "$HOME/.local/bin")
 }
 
+# R-100: o lançador é opcional; recusar segue para o doctor, e um lançador de outro checkout não é trocado aqui.
+setup_launcher() {
+    local plan state hash
+    plan=$("$ROOT/bin/devshell" install --component devshell --json)
+    state=$(printf '%s' "$plan" | devshell_python -c 'import json,sys
+f=json.load(sys.stdin)["files"]
+print("conflict" if any(e["conflict"] for e in f) else "write" if any(e["action"]=="write" for e in f) else "ok")')
+    case "$state" in
+        ok) return 0 ;;
+        conflict)
+            printf 'Comando devshell: ~/.local/bin já tem um lançador diferente (outro checkout?); revise com install --component devshell.\n'
+            return 0
+            ;;
+    esac
+    "$ROOT/bin/devshell" install --component devshell
+    if setup_confirm 'Instalar o comando devshell em ~/.local/bin, apontando para este checkout?'; then
+        hash=$(printf '%s' "$plan" | setup_values approval)
+        "$ROOT/bin/devshell" install --component devshell --approve "$hash" >/dev/null
+        printf 'Comando devshell instalado.\n'
+    else
+        printf 'Comando devshell não instalado; use ./bin/devshell neste checkout.\n'
+    fi
+}
+
 setup_environment() {
     local inspection plan hash target answer count dry_run=$1
     local -a packages components options=(--profile "$DEVSHELL_PROFILES") replacement=()
@@ -152,6 +176,7 @@ print(sum(x["action"]=="write" for x in d["files"])+len(r),m,len(r)-m)')
             fi
         fi
     fi
+    setup_launcher
     "$ROOT/bin/devshell" doctor "${options[@]}"
     printf 'Setup concluído. Inicie zsh quando desejar; a shell de login foi preservada.\n'
 }

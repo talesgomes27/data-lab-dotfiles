@@ -1028,6 +1028,43 @@ Escopo decidido pelo usuário em 2026-12-08: todos os componentes de artefato
 - Estado: verificado
 - Evidência: tests/setup.bats (R-093 setup oferece a atualização do chezmoi instalado pela CLI)
 
+**Instalação sem Chezmoi e lançador no setup (S1, S3)**
+
+Contexto: itens S1 e S3 do [parecer de auditoria](audit-report.md), pedidos
+pelo usuário em 2026-12-08.
+
+### R-101 Aplicar sem Chezmoi
+- Enunciado: o perfil `minimal` não inclui `chezmoi`, e `apply` não executa
+  nenhum Chezmoi; a guarda de fontes estáticas roda antes de gravar.
+- Critério: Dado um `chezmoi` no PATH que falha, Quando `apply` aprovado roda,
+  Então os dotfiles são gravados.
+- Prioridade: alta
+- Estado: verificado
+- Evidência: tests/transactions.bats (D-044 apply não executa o Chezmoi do PATH); tests/test_boundaries.py (fontes estáticas)
+
+### R-102 Componente retirado não trava os perfis lembrados
+- Enunciado: um nome no arquivo de componentes aplicado que não está em
+  nenhum perfil de `profiles/` não conta para a R-046 nem para a recusa sem
+  registro da R-040.
+- Critério: Dada uma HOME com `bash zsh git uv chezmoi` aplicados e `minimal`
+  lembrado, Quando `plan` roda sem `--profile`, Então sai com 0 e propõe
+  regravar o arquivo de componentes; sem registro, a origem é `padrão`.
+- Prioridade: alta
+- Estado: verificado
+- Evidência: tests/profiles.bats (D-044 componente que saiu de todos os perfis não trava os perfis lembrados)
+
+### R-100 Lançador como etapa opcional do setup
+- Enunciado: depois dos dotfiles e antes do `doctor`, o `setup` mostra o plano
+  do lançador e pergunta se instala; recusar segue para o `doctor`. Um
+  lançador diferente no destino só gera aviso. No resumo, a etapa
+  `comando devshell (opcional)` aparece, mas não impede o "Nada a fazer".
+- Critério: os três cenários de tests/setup.bats R-100 (instala com
+  confirmação; recusa sem cancelar e sem voltar a perguntar quando o resto
+  está em dia; lançador de outro checkout preservado).
+- Prioridade: média
+- Estado: verificado
+- Evidência: tests/setup.bats (R-100, três cenários)
+
 ## Fora do escopo
 
 ### N-001 Poda de `launcher-backups`, `permission-repairs`, `manual-backups` e `user-config-backups`
@@ -1441,6 +1478,12 @@ permite isso offline enquanto o cache existir. É uma exceção registrada à re
 de backup do AGENTS.md, restrita a arquivos provados pelo recibo. Arquivos que
 a versão anterior tinha e a nova não tem ficam no lugar e saem do recibo.
 Decidido pelo usuário em 2026-12-08.
+
+### D-044 Sem Chezmoi na aplicação
+Ver a [ADR 005](ADR/005-sem-chezmoi.md). A renderização numa HOME temporária
+conferia bytes que, com fontes só estáticas, eram por construção os mesmos de
+`desired_files`. O Chezmoi continua instalável, fora dos perfis. Decidido pelo
+usuário em 2026-12-08 (item S1).
 
 ## Restrições
 

@@ -1,6 +1,5 @@
 #!/usr/bin/env bats
 load core_setup
-setup_file() { command -v chezmoi >/dev/null; }
 configure() {
     hash=$("$FOUNDRY_ROOT/bin/devshell" plan --profile personal --json | python3 -c 'import json,sys;print(json.load(sys.stdin)["approval"])')
     "$FOUNDRY_ROOT/bin/devshell" apply --profile personal --approve "$hash"

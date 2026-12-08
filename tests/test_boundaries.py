@@ -208,7 +208,7 @@ class TransactionBoundary(unittest.TestCase):
 
     def apply(self):
         os.environ['DEVSHELL_APPROVAL'] = state.build_plan()['approval']
-        with patch.object(state, 'chezmoi_render'):
+        with patch.object(state, 'static_sources'):
             state.apply_configuration()
 
     def test_version_probe_does_not_write_to_real_home(self):
@@ -482,7 +482,7 @@ class RememberedProfiles(unittest.TestCase):
         with patch.dict(os.environ, {'DEVSHELL_PROFILES': 'personal'}), patch.object(state, 'build_plan', side_effect=changing_plan):
             os.environ['DEVSHELL_APPROVAL'] = real_build()['approval']
             with self.assertRaisesRegex(RuntimeError, 'planeje novamente'):
-                with patch.object(state, 'chezmoi_render'):
+                with patch.object(state, 'static_sources'):
                     state.apply_configuration()
         self.assertEqual((state.STATE / 'profiles').read_text().strip(), 'minimal')
 
@@ -494,7 +494,7 @@ class RememberedProfiles(unittest.TestCase):
         self.apply()
         first = (state.STATE / 'latest').read_text()
         registry = json.loads((state.STATE / 'current.json').read_text())
-        with patch.dict(os.environ, {'DEVSHELL_PROFILES': 'personal'}), patch.object(state, 'chezmoi_render') as render:
+        with patch.dict(os.environ, {'DEVSHELL_PROFILES': 'personal'}), patch.object(state, 'static_sources') as render:
             os.environ['DEVSHELL_APPROVAL'] = state.build_plan()['approval']
             state.apply_configuration()
             render.assert_not_called()
@@ -1037,7 +1037,7 @@ class StaticChezmoiSource(unittest.TestCase):
             with patch.object(state, 'ROOT', root):
                 state.static_sources()
 
-    def test_chezmoi_attributes_are_refused_before_rendering(self):
+    def test_chezmoi_attributes_are_refused_before_applying(self):
         refused = ['modify_dot_probe', 'create_dot_probe', 'symlink_dot_probe', 'remove_dot_probe',
                    'executable_probe', 'private_dot_probe', 'run_onchange_probe.sh', 'dot_probe.tmpl',
                    'exact_dir/file', 'external_dir/file', '.chezmoiscripts/probe.sh', '.chezmoiignore',
@@ -1051,10 +1051,9 @@ class StaticChezmoiSource(unittest.TestCase):
                 source = root / 'dotfiles' / name
                 source.parent.mkdir(parents=True)
                 source.write_text('#!/bin/sh\ntouch executed\n')
-                with patch.object(state, 'ROOT', root), patch.object(state.shutil, 'which', return_value='/bin/false'), \
-                        patch.object(state.subprocess, 'run') as run:
+                with patch.object(state, 'ROOT', root), patch.object(state.subprocess, 'run') as run:
                     with self.assertRaisesRegex(ValueError, 'não estática'):
-                        state.chezmoi_render()
+                        state.static_sources()
                     run.assert_not_called()
 
 
@@ -1382,7 +1381,7 @@ class OrphanRetirement(unittest.TestCase):
 
     def apply_tracking_render(self):
         os.environ['DEVSHELL_APPROVAL'] = state.build_plan()['approval']
-        with patch.object(state, 'chezmoi_render') as render:
+        with patch.object(state, 'static_sources') as render:
             state.apply_configuration()
         return render
 
@@ -1453,7 +1452,7 @@ class OrphanRetirement(unittest.TestCase):
         os.environ['DEVSHELL_APPROVAL'] = state.build_plan()['approval']
         self.starship.write_text('editado depois do plano\n')
         registry = self.registry_now()
-        with self.assertRaises(ValueError), patch.object(state, 'chezmoi_render'):
+        with self.assertRaises(ValueError), patch.object(state, 'static_sources'):
             state.apply_configuration()
         self.assertTrue(self.starship.exists())
         self.assertEqual(self.registry_now(), registry)

@@ -186,12 +186,18 @@ def profiles_source(informed):
         if components is not None:
             minimal = {line.strip() for line in (ROOT / 'profiles/minimal.profile').read_text().splitlines()
                        if line.strip() and not line.startswith('#')}
-            if set(components.split()) - minimal:
+            if (set(components.split()) & profile_universe()) - minimal:
                 raise ValueError(f'nenhum perfil lembrado e a HOME já tem componentes além de minimal; {hint}')
         return 'padrão', 'minimal'
     if not valid_profiles(text):
         raise ValueError(f'registro de perfis inválido em {profiles_record()}; {hint}')
     return 'lembrados', canonical_profiles(text)
+
+
+def profile_universe():
+    """D-044: componentes de algum perfil; um nome fora daqui saiu do projeto, não da seleção do usuário."""
+    return {line.strip() for path in (ROOT / 'profiles').glob('*.profile')
+            for line in path.read_text().splitlines() if line.strip() and not line.startswith('#')}
 
 
 def remembered_profiles_check():
@@ -200,7 +206,7 @@ def remembered_profiles_check():
         applied = read_own_regular(CONFIG / 'devshell/components')
     except ValueError:
         return  # Arquivo irregular é assunto do plano, que o recusa com mensagem própria.
-    removed = [name for name in (applied or '').split() if name not in COMPONENTS]
+    removed = [name for name in (applied or '').split() if name not in COMPONENTS and name in profile_universe()]
     if removed:
         raise ValueError(f"os perfis lembrados ({os.environ['DEVSHELL_PROFILES']}) tirariam componentes já aplicados: "
                          f"{', '.join(removed)}; rode ./bin/devshell setup --profile PERFIS uma vez, com os perfis que você aplicou")
@@ -506,32 +512,6 @@ def static_sources():
             raise ValueError(f'fonte Chezmoi não estática recusada: {source}')
 
 
-def chezmoi_render():
-    executable = shutil.which('chezmoi')
-    if not executable:
-        raise RuntimeError('Chezmoi ausente: use install --component chezmoi ou instalação manual')
-    static_sources()
-    with tempfile.TemporaryDirectory(prefix='devshell-render-') as temp:
-        sandbox = Path(temp)
-        destination = sandbox / 'home'
-        destination.mkdir()
-        env = os.environ | {'HOME': str(destination), 'XDG_CONFIG_HOME': str(destination / '.config'),
-                           'XDG_CACHE_HOME': str(sandbox / 'cache'), 'XDG_DATA_HOME': str(sandbox / 'data'),
-                           'XDG_STATE_HOME': str(sandbox / 'state')}
-        subprocess.run([executable, '--source', str(ROOT), '--destination', str(destination),
-                        '--config', '/dev/null', '--config-format', 'toml',
-                        '--persistent-state', str(sandbox / 'state.db'), '--cache', str(sandbox / 'cache'),
-                        '--no-tty', '--force', 'apply'], env=env, check=True, stdout=subprocess.DEVNULL)
-        for target, content in desired_files().items():
-            path = Path(target)
-            if path == CONFIG / 'devshell/components':
-                continue
-            relative = Path('.config') / path.relative_to(CONFIG) if path.is_relative_to(CONFIG) else path.relative_to(HOME)
-            rendered = destination / relative
-            if rendered.is_symlink() or rendered.read_bytes() != content:
-                raise RuntimeError(f'renderização Chezmoi divergiu: {target}')
-
-
 def latest_transaction():
     safe_path(STATE / 'latest')
     pointer = STATE / 'latest'
@@ -606,7 +586,8 @@ def apply_configuration():
     changed = [entry for entry in plan['files'] if entry['action'] == 'write']
     retired = plan['retire']
     if changed:
-        chezmoi_render()
+        # D-044: os bytes vêm de desired_files; a guarda impede que fontes deixem de ser literais.
+        static_sources()
     with locked():
         if build_plan()['approval'] != plan['approval']:
             raise RuntimeError('o ambiente mudou durante a revisão; planeje novamente')

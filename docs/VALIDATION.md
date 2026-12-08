@@ -33,6 +33,25 @@ evidência não afirma que estejam instaladas nos estudos de cada usuário.
 O teste de JupyterLab por CLI não demonstra um fluxo completo de notebook no
 navegador. A integridade conferida pelo doctor tem os limites de SECURITY.md.
 
+## Aplicação sem Chezmoi e lançador no setup (S1/S3) — 2026-12-08
+
+ADR 005 / D-044 e R-100 a R-102 da [spec](spec.md). O Chezmoi saiu do perfil
+`minimal`, do `apply` e dos pré-requisitos do `check.sh` e do `ci-setup.sh`;
+o `setup` oferece o lançador `devshell` como etapa opcional.
+
+`bash scripts/check.sh` com HOME em modo 700, Ubuntu 26.04 x86_64: ShellCheck,
+shfmt, Ruff 0.17.3, sintaxe Zsh/Python e 247 Bats passaram, sem skips. Nessa
+rodada, 97 unittest ainda substituíam a função `chezmoi_render` removida;
+passaram a substituir `static_sources`, chamada no mesmo ponto, e os 205
+unittest passaram em seguida (só `tests/test_boundaries.py` mudou entre as duas
+execuções). Testes novos ou ajustados: transição de HOME com `chezmoi` aplicado
+(`tests/profiles.bats`), `apply` com um `chezmoi` que falha no PATH
+(`tests/transactions.bats`), três cenários R-100 (`tests/setup.bats`); quatro
+testes que usavam o chezmoi como componente do `minimal` passaram a usar o uv;
+o `prepare_setup` instala o lançador antes, e o teste de dry-run passou a
+comparar o estado antes e depois em vez de exigir que ele não exista. CI,
+matriz de containers e smoke online não executados.
+
 ## Atualização provada pelo recibo e aliases (E4/E5) — 2026-12-08
 
 R-090 a R-093 e D-043 da [spec](spec.md). O `install` troca arquivos que o

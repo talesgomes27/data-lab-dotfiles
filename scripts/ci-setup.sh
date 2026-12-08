@@ -9,7 +9,7 @@ umask 077
 mkdir -p "$HOME"
 cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.."
 export PATH="$HOME/.local/bin:$PATH"
-for tool in chezmoi nu uv; do
+for tool in nu uv; do
     approval=$(./bin/devshell install --component "$tool" --json | python3 -c 'import json,sys;print(json.load(sys.stdin)["approval"])')
     ./bin/devshell install --component "$tool" --approve "$approval"
 done
@@ -28,4 +28,4 @@ tar -xOzf "$starship_archive" starship >"$HOME/.local/bin/starship"
 chmod 755 "$HOME/.local/bin/starship"
 rm -- "$starship_archive"
 starship --version
-for tool in bash python3 chezmoi uv nu zsh shellcheck shfmt bats ruff; do "$tool" --version | head -3; done
+for tool in bash python3 uv nu zsh shellcheck shfmt bats ruff; do "$tool" --version | head -3; done

@@ -24,12 +24,12 @@ própria; um doctor sem problemas não comprova todo projeto científico externo
 |---|---|---|
 | Iniciar a CLI | Linux, Bash >=4.4, Python >=3.11 com SSL e utilitários GNU (`uname`, `dirname`, `getconf`/`ldd`, `grep`) | Pacotes básicos da distribuição; use o Python do sistema para a CLI. |
 | Obter o código e baixar artefatos | Git e certificados CA; conexão HTTPS para arquivos fora do cache | Git é necessário ao clone. Instale `ca-certificates`; curl, tar e gzip são usados nos scripts de CI e downloads manuais. |
-| Aplicar dotfiles | Chezmoi >=2.62.0 e diretórios HOME/XDG graváveis pelo usuário e seguros | O setup instala Chezmoi se faltar; os hashes e backups continuam obrigatórios. |
+| Aplicar dotfiles | Diretórios HOME/XDG graváveis pelo usuário e seguros | Os hashes e backups continuam obrigatórios. |
 | Terminal personal | Zsh >=5.9, Starship, fzf, zoxide, direnv, ripgrep, fd, bat, eza, Delta e Fontconfig | Pacotes mapeados da distribuição; confira a disponibilidade da sua release. fzf >=0.48 é necessário aos atalhos integrados por `--zsh`. |
 | Complementos personal | Nushell >=0.116.1, dois plugins Zsh e FiraCode Nerd Font | O setup pode instalar os componentes de usuário. Escolha a fonte Mono no emulador; os ícones dependem dessa seleção. |
 | Ferramentas Python science | uv >=0.13.5, CPython e CLI declaradas no manifesto (Ruff, pre-commit, IPython) | Cada CLI ganha uma venv própria com lock e hash obrigatório; instalações anteriores pelo `uv tool` exigem a migração de [SECURITY](SECURITY.md#escopo-e-downloads). Não instale pacotes com pip no Python do sistema. |
 | Gerador de projetos science | `pyinit` (python-template-linux) | Script fixado por commit e SHA-256, instalado em `~/.local/bin` após confirmação; `direnv allow` permanece manual. |
-| Scripts e testes science | ShellCheck, shfmt e Bats | Pacotes da distribuição. Para executar a suíte, também são necessários Zsh, Nushell e Chezmoi. |
+| Scripts e testes science | ShellCheck, shfmt e Bats | Pacotes da distribuição. Para executar a suíte, também são necessários Zsh e Nushell. |
 | Extras | btop, ncdu, tealdeer (`tldr`) e Lazygit | Perfil `extras`; nem todos os adaptadores/releases oferecem todos os pacotes. |
 | SQL local | DuckDB CLI | Opcional e externo ao instalador. Confira a origem, o PATH e as permissões da instalação. |
 
@@ -78,7 +78,7 @@ e [Go](https://go.dev/doc/install).
 
 ### Pré-requisitos para reproduzir todos os testes
 
-A suíte básica precisa de Python >=3.11, Bash, ShellCheck, shfmt, Bats, Chezmoi,
+A suíte básica precisa de Python >=3.11, Bash, ShellCheck, shfmt, Bats,
 Zsh, Nushell, uv e direnv no PATH. Os novos cenários de ambientes Python usam
 uv e direnv reais com HOME/XDG/cache temporários, sem downloads. Para não pular
 os cenários opcionais, disponibilize também **eza, fzf, zoxide, R/Rscript,
@@ -131,7 +131,7 @@ A execução efetiva percorre estas etapas:
 2. Apresenta pacotes ausentes e mapeados. A execução administrativa tem uma
    confirmação própria; o gerenciador de pacotes pode perguntar novamente.
    Um pacote sem mapeamento bloqueia a tentativa administrativa parcial.
-3. Mantém uv >=0.9.0 (>=0.13.5 com `science`), Chezmoi >=2.62.0, Nushell >=0.116.1 e Zsh >=5.9
+3. Mantém uv >=0.9.0 (>=0.13.5 com `science`), Nushell >=0.116.1 e Zsh >=5.9
    compatíveis já disponíveis. Versões antigas exigem atualização manual, salvo
    as instaladas pela própria CLI com recibo, que o setup atualiza.
    Cada componente ausente de usuário tem plano e confirmação próprios.
@@ -242,22 +242,25 @@ Use esta sequência quando desejar controlar a aplicação separadamente:
 conteúdo ou no estado invalida a aprovação. Conflitos exigem ainda
 `--replace-existing`, após ler o diff. `apply` não instala ferramentas.
 
-Se Chezmoi ou uv faltarem, planeje cada instalação e repita com o hash revisado:
+Se uv faltar, planeje a instalação e repita com o hash revisado:
 
 ```bash
-./bin/devshell install --component chezmoi
-./bin/devshell install --component chezmoi --approve HASH_DA_INSTALACAO
+./bin/devshell install --component uv
+./bin/devshell install --component uv --approve HASH_DA_INSTALACAO
 ```
 
-O mesmo fluxo atende `uv`, `nu`, `plugins`, `firacode`, `pyinit` e `python`. Para Python,
+O mesmo fluxo atende `chezmoi` (opcional, fora dos perfis), `nu`, `plugins`, `firacode`, `pyinit` e `python`. Para Python,
 use também `--profile science` se quiser as ferramentas CLI declaradas. Se
 `~/.local/bin` ainda não estiver no PATH, confira sua segurança e use
 `PATH="$HOME/.local/bin:$PATH" ./bin/devshell ...` nessa sessão.
 
 ## Disponibilizar devshell no PATH
 
-Instale opcionalmente um lançador em `~/.local/bin/devshell`, a partir da raiz
-do checkout que deseja usar. A operação é local e funciona offline:
+O `setup` oferece o lançador `~/.local/bin/devshell` como última etapa, com
+confirmação própria; recusar segue para o `doctor`, e a etapa não conta para o
+"Nada a fazer". Se já houver um lançador diferente (de outro checkout, por
+exemplo), o setup só avisa. Para instalar fora do setup, a partir da raiz do
+checkout que deseja usar (local, funciona offline):
 
 ```bash
 ./bin/devshell install --component devshell --offline
@@ -285,8 +288,8 @@ privados com seus modos registrados, sob
 `$XDG_STATE_HOME/devshell/launcher-backups` (default `~/.local/state/devshell`).
 O registro atual fica em `launcher.json`; doctor confere conteúdo e modos sem
 executar o lançador. Repetir uma instalação já correspondente não escreve
-arquivos, cache ou outro backup. Essa instalação é explícita e separada dos
-perfis/setup; não instala pacotes do sistema.
+arquivos, cache ou outro backup. Essa instalação não depende dos perfis e não
+instala pacotes do sistema.
 
 Mantenha o checkout confiável no mesmo caminho. O lançador acompanha suas
 atualizações; não fixa os bytes desse checkout. Se mover a cópia, execute a
@@ -316,7 +319,7 @@ Resumo do setup (cada etapa pede a própria confirmação):
 Nada a fazer: tudo em dia.
 Data Lab Dotfiles — setup
 Perfis: minimal (lembrados)
-Componentes: bash, zsh, git, uv, chezmoi
+Componentes: bash, zsh, git, uv
 …
 ```
 

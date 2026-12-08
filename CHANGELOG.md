@@ -2,6 +2,16 @@
 
 ## Não publicado
 
+- **Chezmoi deixa de ser necessário (ADR 005):** a CLI já calculava os bytes de
+  cada dotfile; o Chezmoi só os renderizava de novo para conferir. Ele saiu do
+  perfil `minimal` e do `check.sh`. A guarda de fontes estáticas continua.
+  `install --component chezmoi` segue disponível, fora dos perfis. HOMEs
+  aplicadas antes continuam funcionando sem `--profile`: o próximo `setup`
+  só atualiza o arquivo de componentes. O `~/.local/bin/chezmoi` já instalado
+  fica no lugar.
+- **O `setup` oferece o comando `devshell`** em `~/.local/bin` como etapa
+  opcional, com confirmação própria; recusar não cancela o setup.
+
 - **`setup` atualiza ferramentas:** quando o manifesto traz versão nova de uv,
   Chezmoi, Nushell, plugins, fonte ou pyinit, o `install` troca os arquivos que
   o recibo do install anterior prova serem da CLI e intocados; o resto continua
