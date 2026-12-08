@@ -140,7 +140,7 @@ juntos o gitlink, a versão, a URL e o SHA-256 de `pyinit` em
 `manifests/artifacts.json`. Confira o hash do download e dos bytes do submódulo;
 `tests/pyinit.bats` exige que correspondam. Execute a suíte e revise o diff antes
 de publicar o PR dos dotfiles. Preserve a licença do template no submódulo.
-Atualizar apenas os dotfiles com `devshell update` não reinstala `pyinit`.
+Aplicar apenas os dotfiles com `devshell apply` não reinstala `pyinit`.
 
 ## Preparar a primeira publicação
 

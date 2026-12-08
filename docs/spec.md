@@ -970,6 +970,64 @@ O `pyinit` fica de fora: ele tem o fluxo próprio da skill `bump-pyinit`.
 - Estado: verificado
 - Evidência: bin/devshell --help (--list, --prune --keep); docs/USAGE.md (rollback --list, --prune --keep, next_step), exemplos executados em HOME temporária sem criar estado; docs/SECURITY.md (Histórico e poda de backups, tabela de recuperação); CONTRIBUTING.md (regeneração do lock); docs/ADR/004-lock-ferramentas-uv.md (D-007, D-008)
 
+**Atualização de ferramentas provada pelo recibo (E5)**
+
+Contexto: item E5 do [parecer de auditoria](audit-report.md). Quando o
+manifesto muda a versão de um artefato, o `install` recusava qualquer arquivo
+preexistente diferente, e o INSTALLATION descrevia uma troca manual com backup.
+Escopo decidido pelo usuário em 2026-12-08: todos os componentes de artefato
+(uv, chezmoi, nu, plugins, firacode, pyinit), sem backup (D-043).
+
+### R-090 Plano mostra a atualização
+- Enunciado: com recibo válido cujos artefatos diferem dos do manifesto para
+  esta arquitetura e libc, o plano de `install` traz `update_from` com os
+  SHA-256 do recibo, e esse campo entra no hash de aprovação.
+- Critério: Dado um recibo da versão anterior, Quando `install --component X`
+  roda sem `--approve`, Então o JSON tem `update_from` e o texto avisa que só
+  arquivos idênticos ao recibo serão trocados, sem backup; sem recibo ou com
+  recibo em dia, o campo não aparece.
+- Prioridade: alta
+- Estado: verificado
+- Evidência: tests/setup.bats (R-091 install troca a versão anterior provada pelo recibo, sem backup)
+
+### R-091 Troca só do que o recibo prova
+- Enunciado: `install --approve` substitui um arquivo existente diferente do
+  artefato novo somente se o SHA-256 atual for o registrado no recibo para
+  aquele caminho; caso contrário, recusa com saída 2 e não altera nada. A troca
+  é atômica, sob o lock, conferindo de novo cada alvo antes de gravar.
+- Critério: Dado um arquivo instalado pela CLI e intocado, Quando a versão do
+  manifesto muda e o install aprovado roda, Então o arquivo passa à versão nova
+  com o modo do componente e o recibo passa a listar os artefatos novos. Dado o
+  mesmo arquivo editado depois do install, Então a saída é 2, a mensagem cita o
+  recibo e o conteúdo editado fica.
+- Prioridade: alta
+- Estado: verificado
+- Evidência: tests/setup.bats (R-091, dois cenários); tests/setup.bats (atualização manual preserva versão anterior e permite restaurar backup; fonte repete cache após falha sem regravar arquivos e recusa conflito)
+
+### R-092 Recibo para todos os componentes de artefato
+- Enunciado: uv, chezmoi e nu também gravam o recibo da R-062 depois de um
+  install concluído. Instalações anteriores sem recibo seguem manuais até um
+  `install --component X` na versão atual, que confere os bytes e grava o
+  recibo.
+- Critério: Dado `install --component chezmoi` aprovado, Então
+  `STATE/install-receipts/chezmoi.json` existe com os artefatos do manifesto.
+- Prioridade: média
+- Estado: verificado
+- Evidência: tests/setup.bats (R-091 install troca a versão anterior provada pelo recibo, sem backup)
+
+### R-093 Setup oferece a atualização
+- Enunciado: o `setup` inclui uv, chezmoi ou nu entre os componentes de usuário
+  quando há atualização provada pelo recibo, mesmo com o comando no PATH, e não
+  bloqueia pelo piso de versão quando o executável do PATH é o próprio
+  `~/.local/bin/X` que será trocado. A troca tem a confirmação própria da etapa.
+- Critério: Dado chezmoi instalado pelo setup e uma versão nova no manifesto,
+  Quando `setup` roda, Então o resumo mostra `componente chezmoi: instalar ou
+  atualizar`, a etapa pede confirmação, troca o executável, e um novo `setup`
+  termina em "Nada a fazer".
+- Prioridade: alta
+- Estado: verificado
+- Evidência: tests/setup.bats (R-093 setup oferece a atualização do chezmoi instalado pela CLI)
+
 ## Fora do escopo
 
 ### N-001 Poda de `launcher-backups`, `permission-repairs`, `manual-backups` e `user-config-backups`
@@ -1373,6 +1431,16 @@ checksum publicado pelo projeto, quando existe, é uma segunda conferência e
 não substitui o download. A proposta também passa pelo mesmo
 `artifacts.members` do install: um artefato com layout novo é pego aqui, e não
 na HOME de quem instala. Decidido pelo usuário em 2026-11-12.
+
+### D-043 Atualização sem backup; desfazer é reinstalar a versão anterior
+Como na D-031, só é trocado o que o recibo prova ser idêntico ao que a CLI
+instalou, então a versão anterior volta reinstalando-a: voltar o checkout para
+a revisão anterior e rodar `install --component X`, que acha a nova versão no
+recibo e troca de volta. O pacote antigo continua no cache verificado, o que
+permite isso offline enquanto o cache existir. É uma exceção registrada à regra
+de backup do AGENTS.md, restrita a arquivos provados pelo recibo. Arquivos que
+a versão anterior tinha e a nova não tem ficam no lugar e saem do recibo.
+Decidido pelo usuário em 2026-12-08.
 
 ## Restrições
 

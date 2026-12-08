@@ -246,12 +246,12 @@ IPython, use `exit`. Leia `.pre-commit-config.yaml` antes de executar hooks:
 eles podem baixar dependências ou alterar arquivos. `pre-commit install` também
 altera hooks do repositório e não é executado automaticamente pelo projeto.
 
-Na raiz do Data Lab Dotfiles, use o mesmo perfil aplicado:
+Na raiz do Data Lab Dotfiles (sem `--profile`, valem os perfis lembrados):
 
 ```bash
-./bin/devshell status --profile personal,science
-./bin/devshell diff --profile personal,science
-./bin/devshell doctor --profile personal,science
+./bin/devshell plan
+./bin/devshell diff
+./bin/devshell doctor
 ```
 
 Para testar o próprio projeto, consulte [Contribuição](../CONTRIBUTING.md).

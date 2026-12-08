@@ -2,6 +2,15 @@
 
 ## Não publicado
 
+- **`setup` atualiza ferramentas:** quando o manifesto traz versão nova de uv,
+  Chezmoi, Nushell, plugins, fonte ou pyinit, o `install` troca os arquivos que
+  o recibo do install anterior prova serem da CLI e intocados; o resto continua
+  recusado. Sem backup: desfazer é reinstalar a versão anterior (D-043).
+  uv, Chezmoi e Nushell passam a gravar recibo; instalações antigas precisam de
+  um `install --component X` na versão atual para ganhá-lo.
+- A ajuda lista `setup doctor diff plan apply ...`; `status` e `update`
+  continuam aceitos como sinônimos de `plan` e `apply`.
+
 - `pyinit` fixado no commit `aef9333` do python-template-linux (PRs #9 a #18
   do template). Projetos novos passam a ganhar `.github/workflows/ci.yml` e
   `.pre-commit-config.yaml`; há `--no-ide`, `--no-r`, `--no-git`, `--no-ci` e

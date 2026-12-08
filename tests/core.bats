@@ -49,3 +49,16 @@ setup() {
     [ "$status" -eq 0 ]
     [ -z "$(find "$HOME" -mindepth 1 -print -quit)" ]
 }
+@test 'E4 ajuda lista os comandos principais e status/update seguem como sinônimos' {
+    run "$FOUNDRY_ROOT/bin/devshell" --help
+    [ "$status" -eq 0 ]
+    [[ "$output" == *'Comandos: setup doctor diff plan apply '* ]]
+    [[ "$output" == *'sinônimos de plan e apply'* ]]
+    run "$FOUNDRY_ROOT/bin/devshell" status --json
+    [ "$status" -eq 0 ]
+    printf '%s' "$output" | python3 -c 'import json,sys;assert json.load(sys.stdin)["operation"]=="status"'
+    run "$FOUNDRY_ROOT/bin/devshell" update --json
+    [ "$status" -eq 0 ]
+    printf '%s' "$output" | python3 -c 'import json,sys;assert json.load(sys.stdin)["operation"]=="plan"'
+    [ -z "$(find "$HOME" -mindepth 1 -print -quit)" ]
+}

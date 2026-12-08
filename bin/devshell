@@ -17,7 +17,8 @@ fail() {
 usage() {
     cat <<'HELP'
 Uso: devshell COMANDO [opções]
-Comandos: setup plan apply status diff doctor update rollback install uninstall leave project
+Comandos: setup doctor diff plan apply rollback install uninstall leave project
+  (status e update continuam aceitos como sinônimos de plan e apply)
   project doctor|fix-permissions  Diagnosticar .venv ou revisar seu reparo
   --path CAMINHO  Diretório do projeto (project; default: diretório atual)
   --profile minimal,personal,work,science,extras   Perfis combináveis (default: os do último apply;
@@ -35,7 +36,7 @@ Comandos: setup plan apply status diff doctor update rollback install uninstall 
   --component devshell|uv|chezmoi|nu|plugins|python|firacode|pyinit  Alvo de install (default: uv)
                   uninstall exige --component python|devshell|pyinit|plugins|firacode
   --help          Mostrar esta ajuda
-apply/update alteram só dotfiles. install é separado e exige aprovação.
+apply altera só dotfiles. install é separado e exige aprovação.
 install --component devshell instala um lançador local para este checkout, sem downloads.
 rollback sem --approve exibe o plano; com --approve restaura a última transação.
 uninstall sem --approve exibe o que a CLI prova que instalou; com --approve remove só isso.

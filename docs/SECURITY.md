@@ -20,6 +20,13 @@ Links README de documentação dos plugins oficiais são ignorados, nunca extra�
 revalidado antes do uso. Uma atualização de tag cujo conteúdo mudou falha no
 checksum, em vez de executar conteúdo novo silenciosamente.
 
+Um install só substitui um arquivo existente quando o recibo do install
+anterior (`$XDG_STATE_HOME/devshell/install-receipts/`) prova que ele é
+idêntico ao que a CLI gravou; qualquer outro conteúdo é recusado sem alteração.
+A versão nova entra no hash do plano (`update_from`). A troca não guarda
+backup (D-043): a versão anterior volta reinstalando-a a partir do checkout
+anterior, com o pacote ainda no cache verificado.
+
 O gerador `pyinit` usa o mesmo fluxo: fonte pública fixada por commit e
 SHA-256, correspondente ao submódulo versionado. Sua instalação não executa o
 script. Criar um projeto exige um comando explícito; autorizar o `.envrc`

@@ -3,7 +3,7 @@
 import csv
 import json
 import os
-from pathlib import Path, PurePosixPath
+from pathlib import Path
 import re
 import shutil
 import stat
@@ -75,23 +75,9 @@ def file_item(path, expected, proven):
 
 
 def read_receipt(component, root):
-    """R-062: recibo válido ou None; caminhos relativos ao destino, sem '..'."""
-    try:
-        text = fs.read_own_regular(receipts() / f'{component}.json')
-        data = json.loads(text) if text is not None else None
-    except (ValueError, OSError):
-        return None
-    if not isinstance(data, dict) or data.get('version') != 1 or data.get('component') != component \
-            or data.get('destination') != str(root) or not isinstance(data.get('files'), dict):
-        return None
-    files = {}
-    for relative, sha in data['files'].items():
-        path = PurePosixPath(relative) if isinstance(relative, str) else None
-        if path is None or path.is_absolute() or not path.parts or '..' in path.parts \
-                or not isinstance(sha, str) or not fs.SHA256.fullmatch(sha):
-            return None
-        files[str(root / path)] = sha
-    return files
+    """R-062: arquivos do recibo válido ({CAMINHO: SHA-256}) ou None."""
+    receipt = artifacts.read_receipt(component, root)
+    return receipt['files'] if receipt else None
 
 
 def cached_members(component, root):
