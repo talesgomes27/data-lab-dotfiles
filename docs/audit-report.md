@@ -130,6 +130,9 @@ TROUBLESHOOTING e SECURITY, cada um encurtado ao caminho comum.
 - **E5 / S2 resolvidos:** R-090 a R-093 e D-043 na spec. O `install` troca o que
   o recibo prova (sem backup, decisão do usuário), uv/chezmoi/nu gravam recibo
   e o `setup` oferece a atualização.
+- **S1 e S3 resolvidos:** ADR 005 / D-044 (Chezmoi fora do `minimal` e da
+  aplicação) e R-100 a R-102 (lançador como etapa opcional do setup;
+  componente retirado não trava os perfis lembrados).
 
 ## Ordem sugerida
 

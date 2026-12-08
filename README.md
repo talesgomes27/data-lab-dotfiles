@@ -39,7 +39,6 @@ A [lista de pré-requisitos por funcionalidade](docs/INSTALLATION.md#pré-requis
 separa o mínimo para iniciar, o terminal completo, runtimes e testes.
 O setup pode instalar componentes ausentes de usuário e apresentar pacotes da
 distribuição. Downloads exigem rede; pacotes administrativos exigem autorização.
-Chezmoi é necessário para aplicar a configuração e pode ser instalado pelo setup.
 
 Há verificação local em Ubuntu 26.04 x86_64/glibc. A matriz histórica de
 containers cobre Ubuntu 24.04, Debian 13, Fedora 44, Arch e openSUSE Leap 16.0;
@@ -103,7 +102,7 @@ Todos os perfis incluem `minimal`. Os nomes podem ser combinados por vírgulas.
 
 | Perfil | Finalidade e componentes |
 |---|---|
-| `minimal` | Base: Bash, Zsh, Git, uv e Chezmoi. |
+| `minimal` | Base: Bash, Zsh, Git e uv. |
 | `personal` | Terminal: Nushell, Starship, fzf, zoxide, direnv, ripgrep, fd, bat, eza, Delta, plugins Zsh e FiraCode Nerd Font. |
 | `science` | Python gerenciado, gerador `pyinit`, Ruff, pre-commit, IPython, ShellCheck, shfmt e Bats. Inspeciona DuckDB CLI opcional; bibliotecas científicas ficam por projeto. |
 | `work` | Base com ripgrep e ShellCheck, sem os hooks opcionais de `personal`. |
@@ -114,18 +113,10 @@ anteriores não são desinstalados ao mudar a seleção.
 
 ## Primeiros comandos
 
-Para chamar a CLI de qualquer pasta, instale opcionalmente o
+No fim, o setup oferece o
 [lançador local `devshell`](docs/INSTALLATION.md#disponibilizar-devshell-no-path)
-em `~/.local/bin`. Na raiz do checkout:
-
-```bash
-./bin/devshell install --component devshell --offline
-# Revise o plano e substitua HASH_REVISADO pelo hash exibido:
-./bin/devshell install --component devshell --offline --approve HASH_REVISADO
-```
-
-Esse componente é instalado separadamente do setup e dos perfis, sem downloads.
-Com `~/.local/bin` no PATH, `devshell` funciona de qualquer pasta e `pyinit`
+em `~/.local/bin`, com confirmação própria e sem downloads. Recusar não cancela
+o setup. Com `~/.local/bin` no PATH, `devshell` funciona de qualquer pasta e `pyinit`
 encontra a CLI sem `DEVSHELL_BIN`. O lançador aponta para o checkout original;
 mantenha essa cópia no mesmo caminho ou revise sua reinstalação após movê-la.
 
@@ -223,7 +214,7 @@ restaura a última transação de dotfiles e recusa alterações posteriores; el
 desinstala ferramentas. `rollback --list` mostra o histórico, e
 `rollback --prune --keep N` remove backups antigos depois de aprovação, sem
 volta. Leia [segurança e recuperação](docs/SECURITY.md) antes de restaurar ou
-podar. Não aplique Chezmoi diretamente sobre a HOME usando estas fontes:
+podar. Não aplique `chezmoi apply` diretamente sobre a HOME usando estas fontes:
 isso contornaria o journal da CLI.
 
 ## Glossário rápido

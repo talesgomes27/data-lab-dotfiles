@@ -170,18 +170,18 @@ state_digest() { (cd "$HOME" && find . -print0 | sort -z | xargs -0 -I{} sh -c '
 
 @test 'R-044 componente em ~/.local/bin fora do PATH vira passo manual, não setup' {
     apply_profile personal
-    # Tira do PATH os diretórios onde a máquina já tem chezmoi.
-    PATH=$(printf '%s' "$PATH" | tr ':' '\n' | while IFS= read -r dir; do [ -x "$dir/chezmoi" ] || printf '%s:' "$dir"; done)
+    # Tira do PATH os diretórios onde a máquina já tem uv.
+    PATH=$(printf '%s' "$PATH" | tr ':' '\n' | while IFS= read -r dir; do [ -x "$dir/uv" ] || printf '%s:' "$dir"; done)
     PATH=${PATH%:}
     mkdir -p "$HOME/.local/bin"
-    printf '#!/bin/sh\n' >"$HOME/.local/bin/chezmoi"
-    chmod 700 "$HOME/.local/bin/chezmoi"
+    printf '#!/bin/sh\n' >"$HOME/.local/bin/uv"
+    chmod 700 "$HOME/.local/bin/uv"
     run --separate-stderr "$FOUNDRY_ROOT/bin/devshell" doctor --json
     printf '%s' "$output" | python3 -c '
 import json,sys
 d=json.load(sys.stdin)
-assert "componente ausente: chezmoi" not in d["issues"],d["issues"]
-assert any(i.startswith("componente fora do PATH: chezmoi") for i in d["issues"]),d["issues"]
+assert "componente ausente: uv" not in d["issues"],d["issues"]
+assert any(i.startswith("componente fora do PATH: uv") for i in d["issues"]),d["issues"]
 assert d["next_step"]["kind"]=="manual",d["next_step"]'
 }
 
@@ -209,6 +209,19 @@ assert d["next_step"]["kind"]=="manual",d["next_step"]'
     [ "$(state_digest)" = "$before" ]
     run "$FOUNDRY_ROOT/bin/devshell" plan --profile personal
     [ "$status" -eq 0 ]
+}
+
+@test 'D-044 componente que saiu de todos os perfis não trava os perfis lembrados' {
+    apply_profile minimal
+    # HOME aplicada antes da D-044: o minimal ainda tinha chezmoi.
+    printf 'bash zsh git uv chezmoi\n' >"$XDG_CONFIG_HOME/devshell/components"
+    run "$FOUNDRY_ROOT/bin/devshell" plan --json
+    [ "$status" -eq 0 ]
+    printf '%s' "$output" | python3 -c 'import json,sys;d=json.load(sys.stdin);assert d["profile_source"]=="lembrados";assert "chezmoi" not in d["components"];assert any(f["path"].endswith("/devshell/components") and f["action"]=="write" for f in d["files"])'
+    rm "$(record)"
+    run "$FOUNDRY_ROOT/bin/devshell" plan --json
+    [ "$status" -eq 0 ]
+    printf '%s' "$output" | python3 -c 'import json,sys;assert json.load(sys.stdin)["profile_source"]=="padrão"'
 }
 
 @test 'R-046 perfis lembrados que só acrescentam componentes seguem sem --profile' {

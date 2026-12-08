@@ -64,14 +64,14 @@ apply_config() { "$FOUNDRY_ROOT/bin/devshell" apply --approve "$(approve)" "$@";
     [ "$status" -eq 0 ]
     printf '%s' "$output" | python3 -c 'import json,sys,os;assert any(f["path"]==os.environ["HOME"]+"/.config/zsh/.zshrc" for f in json.load(sys.stdin)["files"])'
 }
-@test 'falha de renderização não altera alvos' {
+@test 'D-044 apply não executa o Chezmoi do PATH' {
     mkdir "$BATS_TEST_TMPDIR/fake"
     printf '#!/bin/sh\nexit 42\n' >"$BATS_TEST_TMPDIR/fake/chezmoi"
     chmod +x "$BATS_TEST_TMPDIR/fake/chezmoi"
     export PATH="$BATS_TEST_TMPDIR/fake:$PATH"
     run apply_config
-    [ "$status" -ne 0 ]
-    [ ! -e "$HOME/.zshenv" ]
+    [ "$status" -eq 0 ]
+    [ -f "$HOME/.zshenv" ]
 }
 @test 'doctor detecta divergência de arquivo gerenciado' {
     apply_config

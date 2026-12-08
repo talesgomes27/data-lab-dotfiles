@@ -174,8 +174,8 @@ o registro `partial`: confira os backups antes de restaurar manualmente ou
 replanejar a instalação. Não restaure um modo inseguro automaticamente.
 Rollback de dotfiles preserva lançador, registro e backups da instalação.
 
-Antes da escrita, Chezmoi renderiza numa HOME temporária, a CLI confere os
-bytes e obtém um lock exclusivo. Cada arquivo existente é copiado com seus
+Antes da escrita, a CLI confere que as fontes continuam estáticas (ADR 005)
+e obtém um lock exclusivo. Cada arquivo existente é copiado com seus
 metadados para uma transação em `$XDG_STATE_HOME/devshell/transactions/ID`.
 O registro de perfis (`$XDG_STATE_HOME/devshell/profiles`) só escolhe perfis
 válidos de `profiles/`: é lido sem seguir symlink e recusado com outro dono ou

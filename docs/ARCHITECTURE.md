@@ -18,8 +18,7 @@ flowchart LR
   C --> P[plataforma + perfis + manifestos]
   P --> Q[plan / diff / status / doctor]
   Q --> A[aprovação por SHA-256]
-  A --> R[Chezmoi em HOME temporária]
-  R --> T[backup + journal + escrita atômica]
+  A --> T[backup + journal + escrita atômica]
   T --> D[dotfiles em HOME / XDG]
   T --> K[rollback verificado]
   C --> I[install explícito]
@@ -31,19 +30,18 @@ flowchart LR
   S --> N[gerenciador da distribuição]
 ```
 
-`.chezmoiroot` aponta para `dotfiles/`. Só fontes estáticas são aceitas: sem
-externals, scripts de instalação ou templates executáveis. A conferência é uma
-lista permitida, aplicada antes de executar Chezmoi: cada arquivo ou diretório
-tem nome literal, opcionalmente com `dot_`, sem prefixos de atributo (`modify_`,
-`create_`, `symlink_`, `run_`, `exact_` e afins), nomes `.chezmoi*` ou sufixos
-`.tmpl`/`.literal`/`.age`/`.asc`. Chezmoi é executado
-com HOME, cache, configuração e banco temporários; sua renderização deve
-coincidir com os bytes aprovados antes da aplicação aos destinos reais. A
-transação própria adiciona proteção contra conflitos e rollback, inclusive para
-XDG fora da HOME. Não execute `chezmoi apply` diretamente contra a HOME usando
-este repositório: isso contornaria a revisão e o journal da CLI.
+`dotfiles/` segue o layout de fontes do Chezmoi (`.chezmoiroot`, prefixo
+`dot_`), mas a CLI não executa o Chezmoi (ADR 005): os bytes de cada destino
+são o próprio arquivo de `dotfiles/`. Só fontes estáticas são aceitas, e a
+conferência, uma lista permitida, roda antes de cada `apply`: cada arquivo ou
+diretório tem nome literal, opcionalmente com `dot_`, sem prefixos de atributo
+(`modify_`, `create_`, `symlink_`, `run_`, `exact_` e afins), nomes
+`.chezmoi*` ou sufixos `.tmpl`/`.literal`/`.age`/`.asc`. A transação própria
+adiciona proteção contra conflitos e rollback, inclusive para XDG fora da HOME.
+Não execute `chezmoi apply` diretamente contra a HOME usando este repositório:
+isso contornaria a revisão e o journal da CLI.
 
-Planos são calculados sem executar Chezmoi ou uv, sem rede, banco ou cache. Os
+Planos são calculados sem executar uv, sem rede, banco ou cache. Os
 dotfiles estáticos permitem calcular seus bytes sem renderização. O hash inclui
 perfis, conteúdo proposto, implementação/manifestos, metadados observados e
 plataforma. Não é uma assinatura nem uma autorização permanente.

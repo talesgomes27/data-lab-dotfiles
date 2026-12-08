@@ -1,6 +1,7 @@
 # ADR 002 — Chezmoi com fonte dedicada e journal explícito
 
-Status: adotada na implementação inicial, 2026-11-03.
+Status: adotada na implementação inicial, 2026-11-03; substituída pela
+[ADR 005](005-sem-chezmoi.md) em 2026-12-08.
 
 Chezmoi oferece semântica conhecida de dotfiles e separação da fonte. A raiz
 `.chezmoiroot` aponta para `dotfiles/`. O projeto aceita somente fontes estáticas

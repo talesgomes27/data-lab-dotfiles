@@ -2,7 +2,7 @@
 set -euo pipefail
 cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.."
 export PYTHONDONTWRITEBYTECODE=1
-for tool in python3 bash shellcheck shfmt bats chezmoi zsh nu uv direnv ruff; do
+for tool in python3 bash shellcheck shfmt bats zsh nu uv direnv ruff; do
     command -v "$tool" >/dev/null || {
         printf 'Pré-requisito de teste ausente: %s\n' "$tool" >&2
         exit 3

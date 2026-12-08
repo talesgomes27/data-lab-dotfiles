@@ -96,18 +96,21 @@ BIN
     chmod +x "$SETUP_BIN/chezmoi" "$SETUP_BIN/sudo" "$SETUP_BIN/apt-get"
     seed_artifact pyinit
     export PATH="$SETUP_BIN"
+    # R-100: lançador já instalado; os cenários da etapa opcional o removem.
+    "$SETUP_REPO/bin/devshell" install --component devshell --approve "$("$SETUP_REPO/bin/devshell" install --component devshell --json | python3 -c 'import json,sys;print(json.load(sys.stdin)["approval"])')" >/dev/null
 }
 
 @test 'setup dry-run JSON agrega permissões e não altera modo ou arquivos' {
     prepare_setup
     /usr/bin/mkdir -p "$HOME/.local/bin" "$HOME/.config/nushell"
     /usr/bin/chmod 775 "$HOME/.local" "$HOME/.local/bin" "$HOME/.config/nushell"
+    state_before=$(cd "$XDG_STATE_HOME" && /usr/bin/find . -type f -exec /usr/bin/sha256sum {} + | LC_ALL=C /usr/bin/sort)
     run "$SETUP_REPO/bin/devshell" setup --profile personal,science --dry-run --json
     [ "$status" -eq 0 ]
     printf '%s' "$output" | python3 -c 'import json,sys,os;p=json.load(sys.stdin);assert p["operation"]=="setup";paths={i["path"] for i in p["permissions"]};assert os.environ["HOME"]+"/.local" in paths;assert os.environ["HOME"]+"/.local/bin" in paths;assert os.environ["HOME"]+"/.config/nushell" in paths'
     [ "$(/usr/bin/stat -c %a "$HOME/.local")" = 775 ]
     [ ! -e "$SETUP_LOG" ]
-    [ ! -e "$XDG_STATE_HOME/devshell" ]
+    [ "$(cd "$XDG_STATE_HOME" && /usr/bin/find . -type f -exec /usr/bin/sha256sum {} + | LC_ALL=C /usr/bin/sort)" = "$state_before" ]
 }
 
 @test 'setup EOF recusa reparos sem mudar permissões' {
@@ -301,11 +304,11 @@ PY
 
 @test 'setup instala componente ausente do cache com o hash interno' {
     prepare_setup
-    seed_artifact chezmoi
-    /usr/bin/rm "$SETUP_BIN/chezmoi"
-    run bash -c 'python3 "$FOUNDRY_ROOT/tests/answer.py" "componente chezmoi conforme=s" "Aplicar os dotfiles=s" -- "$SETUP_REPO/bin/devshell" setup --profile minimal --offline'
+    seed_artifact uv
+    /usr/bin/rm "$SETUP_BIN/uv"
+    run bash -c 'python3 "$FOUNDRY_ROOT/tests/answer.py" "componente uv conforme=s" "Aplicar os dotfiles=s" -- "$SETUP_REPO/bin/devshell" setup --profile minimal --offline'
     [ "$status" -eq 0 ]
-    [ -x "$HOME/.local/bin/chezmoi" ]
+    [ -x "$HOME/.local/bin/uv" ]
     [ -f "$HOME/.zshenv" ]
     [ ! -e "$SETUP_LOG" ]
 }
@@ -328,11 +331,11 @@ PY
     [[ "$(/usr/bin/cat "$HOME/.local/bin/chezmoi")" == *antigo* ]]
 }
 
-# R-090: nova versão do chezmoi no manifesto (o mesmo stub com uma linha a mais).
-bump_chezmoi() {
-    /usr/bin/cp "$HOME/.local/bin/chezmoi" "$SETUP_BIN/chezmoi"
-    printf '# versão nova\n' >>"$SETUP_BIN/chezmoi"
-    seed_artifact chezmoi
+# R-090: nova versão do componente no manifesto (o mesmo stub com uma linha a mais).
+bump_tool() {
+    /usr/bin/cp "$HOME/.local/bin/$1" "$SETUP_BIN/$1"
+    printf '# versão nova\n' >>"$SETUP_BIN/$1"
+    seed_artifact "$1"
 }
 
 install_approved() {
@@ -347,7 +350,7 @@ install_approved() {
     /usr/bin/rm "$SETUP_BIN/chezmoi"
     install_approved chezmoi
     old=$(/usr/bin/sha256sum <"$HOME/.local/bin/chezmoi")
-    bump_chezmoi
+    bump_tool chezmoi
     /usr/bin/rm "$SETUP_BIN/chezmoi"
     run "$SETUP_REPO/bin/devshell" install --component chezmoi --json
     [ "$status" -eq 0 ]
@@ -359,7 +362,7 @@ install_approved() {
     [ "$(/usr/bin/stat -c %a "$HOME/.local/bin/chezmoi")" = 755 ]
     python3 -c 'import json,sys;r=json.load(open(sys.argv[1]));m=json.load(open(sys.argv[2]));assert r["artifacts"]==[a["sha256"] for a in m["artifacts"] if a["component"]=="chezmoi"]' \
         "$XDG_STATE_HOME/devshell/install-receipts/chezmoi.json" "$SETUP_REPO/manifests/artifacts.json"
-    [ -z "$(/usr/bin/find "$XDG_STATE_HOME/devshell" -path '*backup*' -print -quit)" ]
+    [ -z "$(/usr/bin/find "$XDG_STATE_HOME/devshell" -path '*backup*' -name '*chezmoi*' -print -quit)" ]
     run "$SETUP_REPO/bin/devshell" install --component chezmoi --json
     printf '%s' "$output" | python3 -c 'import json,sys;assert "update_from" not in json.load(sys.stdin)'
 }
@@ -369,7 +372,7 @@ install_approved() {
     seed_artifact chezmoi
     /usr/bin/rm "$SETUP_BIN/chezmoi"
     install_approved chezmoi
-    bump_chezmoi
+    bump_tool chezmoi
     /usr/bin/rm "$SETUP_BIN/chezmoi"
     printf '# editado por mim\n' >>"$HOME/.local/bin/chezmoi"
     run install_approved chezmoi
@@ -378,22 +381,58 @@ install_approved() {
     [[ "$(/usr/bin/tail -n 1 "$HOME/.local/bin/chezmoi")" == '# editado por mim' ]]
 }
 
-@test 'R-093 setup oferece a atualização do chezmoi instalado pela CLI' {
+@test 'R-093 setup oferece a atualização do uv instalado pela CLI' {
     prepare_setup
-    seed_artifact chezmoi
-    /usr/bin/rm "$SETUP_BIN/chezmoi"
-    run bash -c 'python3 "$FOUNDRY_ROOT/tests/answer.py" "componente chezmoi conforme=s" "Aplicar os dotfiles=s" -- "$SETUP_REPO/bin/devshell" setup --profile minimal --offline'
+    seed_artifact uv
+    /usr/bin/rm "$SETUP_BIN/uv"
+    run bash -c 'python3 "$FOUNDRY_ROOT/tests/answer.py" "componente uv conforme=s" "Aplicar os dotfiles=s" -- "$SETUP_REPO/bin/devshell" setup --profile minimal --offline'
     [ "$status" -eq 0 ]
-    bump_chezmoi
-    /usr/bin/rm "$SETUP_BIN/chezmoi"
-    run bash -c 'python3 "$FOUNDRY_ROOT/tests/answer.py" "componente chezmoi conforme=s" -- "$SETUP_REPO/bin/devshell" setup --offline'
+    bump_tool uv
+    /usr/bin/rm "$SETUP_BIN/uv"
+    run bash -c 'python3 "$FOUNDRY_ROOT/tests/answer.py" "componente uv conforme=s" -- "$SETUP_REPO/bin/devshell" setup --offline'
     [ "$status" -eq 0 ]
-    [[ "$output" == *'componente chezmoi: instalar ou atualizar'* ]]
+    [[ "$output" == *'componente uv: instalar ou atualizar'* ]]
     [[ "$output" == *'atualiza a versão anterior instalada pela CLI'* ]]
-    [[ "$(/usr/bin/tail -n 1 "$HOME/.local/bin/chezmoi")" == '# versão nova' ]]
+    [[ "$(/usr/bin/tail -n 1 "$HOME/.local/bin/uv")" == '# versão nova' ]]
     run "$SETUP_REPO/bin/devshell" setup --offline
     [ "$status" -eq 0 ]
     [[ "$output" == *'Nada a fazer'* ]]
+}
+
+@test 'R-100 setup oferece o comando devshell e o instala com confirmação própria' {
+    prepare_setup
+    # HOME sem lançador nem registro, como antes do primeiro setup.
+    /usr/bin/rm "$HOME/.local/bin/devshell" "$XDG_STATE_HOME/devshell/launcher.json"
+    run bash -c 'python3 "$FOUNDRY_ROOT/tests/answer.py" "Aplicar os dotfiles=s" "comando devshell em ~/.local/bin=s" -- "$SETUP_REPO/bin/devshell" setup --profile minimal --offline'
+    [ "$status" -eq 0 ]
+    [[ "$output" == *'comando devshell (opcional): instalar'* ]]
+    [[ "$output" == *'Comando devshell instalado.'* ]]
+    [ -x "$HOME/.local/bin/devshell" ]
+    /usr/bin/grep -qF "$SETUP_REPO/bin/devshell" "$HOME/.local/bin/devshell"
+}
+
+@test 'R-100 recusar o comando devshell não cancela o setup nem volta a perguntar quando o resto está em dia' {
+    prepare_setup
+    # HOME sem lançador nem registro, como antes do primeiro setup.
+    /usr/bin/rm "$HOME/.local/bin/devshell" "$XDG_STATE_HOME/devshell/launcher.json"
+    run bash -c 'python3 "$FOUNDRY_ROOT/tests/answer.py" "Aplicar os dotfiles=s" "comando devshell em ~/.local/bin=n" -- "$SETUP_REPO/bin/devshell" setup --profile minimal --offline'
+    [ "$status" -eq 0 ]
+    [[ "$output" == *'Comando devshell não instalado'* && "$output" == *'Setup concluído'* ]]
+    [ ! -e "$HOME/.local/bin/devshell" ]
+    run bash -c 'python3 "$FOUNDRY_ROOT/tests/answer.py" -- "$SETUP_REPO/bin/devshell" setup --offline'
+    [ "$status" -eq 0 ]
+    [[ "$output" == *'comando devshell (opcional): instalar'* && "$output" == *'Nada a fazer'* ]]
+}
+
+@test 'R-100 lançador de outro checkout não é trocado pelo setup' {
+    prepare_setup
+    # Lançador que não veio deste checkout nem tem registro da CLI.
+    /usr/bin/rm "$XDG_STATE_HOME/devshell/launcher.json"
+    printf '#!/bin/sh\nexec /outro/checkout/bin/devshell "$@"\n' >"$HOME/.local/bin/devshell"
+    run bash -c 'python3 "$FOUNDRY_ROOT/tests/answer.py" "Aplicar os dotfiles=s" -- "$SETUP_REPO/bin/devshell" setup --profile minimal --offline'
+    [ "$status" -eq 0 ]
+    [[ "$output" == *'comando devshell (opcional): manual'* && "$output" == *'lançador diferente'* ]]
+    /usr/bin/grep -q '/outro/checkout' "$HOME/.local/bin/devshell"
 }
 
 @test 'setup personal instala pacote aprovado e verifica plugins sem rede' {
@@ -937,19 +976,19 @@ PY
 
 @test 'setup preserva verificação de checksum do instalador existente' {
     prepare_setup
-    seed_artifact chezmoi
-    /usr/bin/rm "$SETUP_BIN/chezmoi"
+    seed_artifact uv
+    /usr/bin/rm "$SETUP_BIN/uv"
     python3 - <<'PY'
 import json,os
 from pathlib import Path
 manifest=json.loads(Path(os.environ['SETUP_REPO'],'manifests/artifacts.json').read_text())
-artifact=next(a for a in manifest['artifacts'] if a['component']=='chezmoi')
+artifact=next(a for a in manifest['artifacts'] if a['component']=='uv')
 Path(os.environ['XDG_CACHE_HOME'],'devshell/artifacts',artifact['sha256']).write_bytes(b'corrompido')
 PY
-    run bash -c 'python3 "$FOUNDRY_ROOT/tests/answer.py" "componente chezmoi conforme=s" -- "$SETUP_REPO/bin/devshell" setup --profile minimal --offline'
+    run bash -c 'python3 "$FOUNDRY_ROOT/tests/answer.py" "componente uv conforme=s" -- "$SETUP_REPO/bin/devshell" setup --profile minimal --offline'
     [ "$status" -eq 2 ]
     [[ "$output" == *'cache corrompido:'* && "$output" == *'/devshell/artifacts/'* ]]
-    [ ! -e "$HOME/.local/bin/chezmoi" ]
+    [ ! -e "$HOME/.local/bin/uv" ]
     [ ! -e "$HOME/.zshenv" ]
 }
 
